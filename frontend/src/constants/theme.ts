@@ -1,0 +1,150 @@
+import type { ImageSourcePropType } from "react-native";
+
+import type {
+  CameraMode,
+  FlashMode,
+  PhotoQuality,
+  PhotoQualityConfigItem,
+  SceneProfile,
+  SegmentedOption,
+  TimerSeconds,
+} from "../types/camera";
+import type { FilterCollectionKey } from "../types/filters";
+
+export interface HorrorAssetsMap {
+  readonly shutterLens: ImageSourcePropType;
+  readonly topBanner: ImageSourcePropType;
+  readonly bottomBanner: ImageSourcePropType;
+  readonly ghostHandprint: ImageSourcePropType;
+}
+
+export const HORROR_ASSETS: HorrorAssetsMap = {
+  shutterLens: require("../../assets/horror-shutter.png"),
+  topBanner: require("../../assets/horror-top.png"),
+  bottomBanner: require("../../assets/horror-bottom.png"),
+  ghostHandprint: require("../../assets/horror-handprint.png"),
+};
+
+export const CAMERA_MODES: {
+  readonly PICTURE: CameraMode;
+  readonly VIDEO: CameraMode;
+} = {
+  PICTURE: "picture",
+  VIDEO: "video",
+};
+
+export const FLASH_OPTIONS: readonly SegmentedOption<FlashMode>[] = [
+  { key: "off", label: "OFF" },
+  { key: "on", label: "ON" },
+  { key: "auto", label: "AUTO" },
+];
+
+export const TIMER_OPTIONS: readonly SegmentedOption<TimerSeconds>[] = [
+  { key: 0, label: "OFF" },
+  { key: 3, label: "3S" },
+  { key: 5, label: "5S" },
+];
+
+export const PHOTO_QUALITY_OPTIONS: readonly SegmentedOption<PhotoQuality>[] = [
+  { key: "standard", label: "ESTÁNDAR" },
+  { key: "high", label: "ALTA" },
+  { key: "max", label: "MÁXIMA" },
+];
+
+export const ZOOM_OPTIONS: readonly SegmentedOption<number>[] = [
+  { key: 1, label: "1X" },
+  { key: 2, label: "2X" },
+  { key: 3, label: "3X" },
+  { key: 5, label: "5X" },
+];
+
+export const EXPOSURE_OPTIONS: readonly SegmentedOption<number>[] = [
+  { key: -2, label: "-2" },
+  { key: -1, label: "-1" },
+  { key: 0, label: "0" },
+  { key: 1, label: "+1" },
+  { key: 2, label: "+2" },
+];
+
+export const FILTER_COLLECTION_OPTIONS: readonly SegmentedOption<FilterCollectionKey>[] =
+  [
+    { key: "all", label: "COMPLETA" },
+    { key: "espectral", label: "ESPECTRAL" },
+    { key: "ocultista", label: "OCULTISTA" },
+    { key: "clasica", label: "BASE" },
+  ];
+
+export const PHOTO_QUALITY_CONFIG: Record<
+  PhotoQuality,
+  PhotoQualityConfigItem
+> = {
+  standard: { sensorQuality: 0.82, maxDimension: 1600, jpegQuality: 85 },
+  high: { sensorQuality: 0.92, maxDimension: 2048, jpegQuality: 92 },
+  max: { sensorQuality: 1.0, maxDimension: 3072, jpegQuality: 97 },
+};
+
+export const DEFAULT_SCENE_PROFILES: SceneProfile[] = [
+  {
+    id: "exploracion",
+    label: "EXPLORACIÓN",
+    description: "Equilibrio nocturno con guías y sello activo",
+    settings: {
+      flash: "off",
+      enableTorch: false,
+      photoQuality: "high",
+      showFilterBar: true,
+      showParanormalOverlay: true,
+      showGuides: true,
+      recommendedFilterId: "abismo",
+      recommendedIntensity: 0.9,
+    },
+  },
+  {
+    id: "retrato_nocturno",
+    label: "RETRATO",
+    description: "Máxima nitidez y atmósfera carmesí sin retícula",
+    settings: {
+      flash: "auto",
+      enableTorch: false,
+      photoQuality: "max",
+      showFilterBar: true,
+      showParanormalOverlay: false,
+      showGuides: false,
+      recommendedFilterId: "sangre",
+      recommendedIntensity: 0.8,
+    },
+  },
+  {
+    id: "cinta_90s",
+    label: "CRÓNICA 90s",
+    description: "Estética analógica con textura VHS y atmósfera densa",
+    settings: {
+      flash: "off",
+      enableTorch: false,
+      photoQuality: "standard",
+      showFilterBar: true,
+      showParanormalOverlay: true,
+      showGuides: true,
+      recommendedFilterId: "vhs",
+      recommendedIntensity: 1,
+    },
+  },
+  {
+    id: "estudio",
+    label: "LIMPIO",
+    description: "Visor despejado y captura en máxima resolución",
+    settings: {
+      flash: "off",
+      enableTorch: false,
+      photoQuality: "max",
+      showFilterBar: false,
+      showParanormalOverlay: false,
+      showGuides: false,
+      recommendedFilterId: "noir",
+      recommendedIntensity: 0.75,
+    },
+  },
+];
+
+export const MODE_SWITCH_DELAY_MS = 450;
+export const TOAST_DURATION_MS = 2200;

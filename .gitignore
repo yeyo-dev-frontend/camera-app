@@ -1,16 +1,21 @@
-# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
-
 # dependencies
 node_modules/
+frontend/node_modules/
+backend/node_modules/
 
 # Expo
 .expo/
+frontend/.expo/
 dist/
+frontend/dist/
 web-build/
+frontend/web-build/
 expo-env.d.ts
+frontend/expo-env.d.ts
 
 # Native
 .kotlin/
+frontend/.kotlin/
 *.orig.*
 *.jks
 *.p8
@@ -39,3 +44,5 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+frontend/ios/
+frontend/android/

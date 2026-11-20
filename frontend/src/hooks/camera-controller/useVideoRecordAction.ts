@@ -1,0 +1,157 @@
+import type { PermissionResponse } from "expo-camera";
+import { useCallback, useRef, type RefObject } from "react";
+
+import { CAMERA_MODES } from "../../constants/theme";
+import { hapticsService } from "../../services/haptics/hapticsService";
+import {
+  measureCaptureStage,
+  startCaptureTimer,
+} from "../../services/captureTiming";
+import {
+  ensureGalleryWriteAccess,
+  saveMediaToGallery,
+} from "../../services/media-library/mediaLibraryService";
+import { ensurePermission } from "../../services/permissions/permissionService";
+import { deleteTempFileQuietly } from "../../services/skia-photo/skiaDataLoader";
+import {
+  ensureNightshotAvailable,
+  exportNightshot,
+} from "../../services/video/nightshotService";
+import { saveRecordedVideo } from "../../services/video/saveRecordedVideo";
+import type {
+  CameraControllerHandle,
+  CameraMode,
+  CameraRuntimeSnapshot,
+  VideoEffect,
+} from "../../types/camera";
+
+export interface UseVideoRecordActionParams {
+  readonly videoMuted: boolean;
+  readonly videoEffect: VideoEffect;
+  readonly cameraRef: RefObject<CameraControllerHandle | null>;
+  readonly runtimeRef: RefObject<CameraRuntimeSnapshot>;
+  readonly modeRef: RefObject<CameraMode>;
+  readonly setMode: (mode: CameraMode) => void;
+  readonly setIsBusy: (busy: boolean) => void;
+  readonly setIsRecording: (recording: boolean) => void;
+  readonly onCameraReadyChange: (ready: boolean) => void;
+  readonly waitForCamera: () => Promise<void>;
+  readonly getMicPermission: () => Promise<PermissionResponse>;
+  readonly requestMicPermission: () => Promise<PermissionResponse>;
+  readonly showToast: (message: string) => void;
+}
+
+export function useVideoRecordAction({
+  videoMuted,
+  videoEffect,
+  cameraRef,
+  runtimeRef,
+  modeRef,
+  setMode,
+  setIsBusy,
+  setIsRecording,
+  onCameraReadyChange,
+  waitForCamera,
+  getMicPermission,
+  requestMicPermission,
+  showToast,
+}: UseVideoRecordActionParams): () => Promise<void> {
+  const finishFinalization = useRef<(() => void) | null>(null);
+  return useCallback(async () => {
+    if (!cameraRef.current || runtimeRef.current.isBusy) return;
+    if (runtimeRef.current.isRecording) {
+      if (finishFinalization.current) return;
+      finishFinalization.current = startCaptureTimer("video.finalize");
+      setIsBusy(true);
+      hapticsService.lightImpact();
+      cameraRef.current.stopRecording?.();
+      return;
+    }
+    try {
+      setIsBusy(true);
+      if (videoEffect === "night") {
+        try {
+          ensureNightshotAvailable();
+        } catch (error) {
+          showToast(
+            error instanceof Error ? error.message : "NIGHTSHOT NO DISPONIBLE",
+          );
+          return;
+        }
+      }
+      if (
+        !videoMuted &&
+        !(await ensurePermission(
+          getMicPermission,
+          requestMicPermission,
+          "Permite el micrófono para grabar video con sonido.",
+        ))
+      )
+        return;
+      if (!(await ensureGalleryWriteAccess())) return;
+      hapticsService.heavyImpact();
+      if (modeRef.current !== CAMERA_MODES.VIDEO) {
+        onCameraReadyChange(false);
+        setMode(CAMERA_MODES.VIDEO);
+        modeRef.current = CAMERA_MODES.VIDEO;
+      }
+      await measureCaptureStage("video.ready", waitForCamera);
+      if (!cameraRef.current.recordAsync) {
+        throw new Error("La cámara de vídeo no está disponible.");
+      }
+      setIsRecording(true);
+      setIsBusy(false);
+      const video = await cameraRef.current.recordAsync();
+      finishFinalization.current?.();
+      finishFinalization.current = null;
+      setIsBusy(true);
+      setIsRecording(false);
+      if (video?.uri) {
+        if (videoEffect === "night") showToast("APLICANDO NIGHTSHOT AL VÍDEO…");
+        const { filterError } = await saveRecordedVideo(
+          video.uri,
+          videoEffect,
+          {
+            exportNightshot: (uri) =>
+              measureCaptureStage("video.nightshot", () =>
+                exportNightshot(uri),
+              ),
+            saveMedia: (uri) =>
+              measureCaptureStage("video.gallery", () =>
+                saveMediaToGallery(uri),
+              ),
+            deleteTemp: deleteTempFileQuietly,
+          },
+        );
+        if (filterError) console.error("Nightshot export:", filterError);
+        showToast(
+          filterError
+            ? "FALLÓ NIGHTSHOT: ORIGINAL GUARDADO SIN FILTRO"
+            : "VIDEO GUARDADO EN LA GALERÍA",
+        );
+      }
+    } catch (error) {
+      console.error("Error al grabar el video:", error);
+      showToast("ERROR AL GRABAR VIDEO");
+    } finally {
+      finishFinalization.current?.();
+      finishFinalization.current = null;
+      setIsRecording(false);
+      setIsBusy(false);
+    }
+  }, [
+    videoMuted,
+    videoEffect,
+    cameraRef,
+    runtimeRef,
+    modeRef,
+    setMode,
+    setIsBusy,
+    setIsRecording,
+    onCameraReadyChange,
+    waitForCamera,
+    getMicPermission,
+    requestMicPermission,
+    showToast,
+  ]);
+}

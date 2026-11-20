@@ -1,0 +1,34 @@
+{
+  "date": "2026-11-20",
+  "deviceModel": "RKY-LX3",
+  "environment": "Android physical device, Expo development build, Metro over USB",
+  "units": "milliseconds",
+  "photo": {
+    "quality": "standard",
+    "filter": "abismo",
+    "intensity": 1,
+    "cpu": [
+      { "ready": 7, "sensor": 983, "filter": 1066, "gallery": 377 },
+      { "ready": 3, "sensor": 867, "filter": 927, "gallery": 177 }
+    ],
+    "gpu": [
+      { "ready": 2, "sensor": 829, "filter": 1382, "gallery": 200 },
+      { "ready": 2, "sensor": 940, "filter": 549, "gallery": 142 },
+      { "ready": 4, "sensor": 862, "filter": 504, "gallery": 147 },
+      { "ready": 3, "sensor": 798, "filter": 480, "gallery": 163 }
+    ]
+  },
+  "video": {
+    "requestedDurationSeconds": 10,
+    "vhs": { "finalize": 868, "gallery": 719 },
+    "nightshot": { "finalize": 1435, "export": 11382, "gallery": 290 }
+  },
+  "limitations": [
+    "Small sequential sample on one device; not a controlled release benchmark.",
+    "First GPU capture includes initialization and was slower than CPU captures.",
+    "CPU and GPU samples both include the earlier sensor resolution optimization.",
+    "Video duration is the interval between automated taps, not measured encoded duration.",
+    "No comparison against the original pre-optimization 12 MP capture was collected.",
+    "Nightshot export remains unchanged; its measured delay is not fixed by the photo change."
+  ]
+}
