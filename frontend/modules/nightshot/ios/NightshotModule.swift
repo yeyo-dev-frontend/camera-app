@@ -4,6 +4,7 @@ import CoreImage
 
 public class NightshotModule: Module {
   private var session: AVAssetExportSession?
+  private var outputURL: URL?
 
   public func definition() -> ModuleDefinition {
     Name("Nightshot")
@@ -37,9 +38,11 @@ public class NightshotModule: Module {
         request.finish(with: image, context: nil)
       }
       self.session = exporter
+      self.outputURL = destination
       exporter.exportAsynchronously {
         DispatchQueue.main.async {
           self.session = nil
+          self.outputURL = nil
           if exporter.status == .completed {
             promise.resolve(destination.absoluteString)
           } else {
@@ -52,6 +55,11 @@ public class NightshotModule: Module {
 
     OnDestroy {
       self.session?.cancelExport()
+      self.session = nil
+      if let url = self.outputURL {
+        try? FileManager.default.removeItem(at: url)
+        self.outputURL = nil
+      }
     }
   }
 }

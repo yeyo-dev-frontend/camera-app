@@ -6,7 +6,7 @@ import type {
   FilterPreset,
   ResolvedFilter,
 } from "./filters";
-import type { FaceEffectMode } from "../services/face-detection/faceDetectorWorklet";
+import type { DetectedFaceLandmarks, FaceEffectMode } from "./faceDetection";
 import type { ParanormalPhase } from "./paranormal";
 
 export type { FaceEffectMode };
@@ -102,6 +102,7 @@ export interface NormalizeFocusOptions {
 export interface CameraCaptureResult {
   readonly uri: string;
   readonly flipHorizontal?: boolean;
+  readonly liveFace?: DetectedFaceLandmarks | null;
 }
 
 export interface VideoRecordResult {

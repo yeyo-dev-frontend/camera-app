@@ -4,7 +4,8 @@ import {
   CameraSettingsService,
   cameraSettingsService,
 } from "../services/cameraSettingsService.ts";
-import type { CameraSettings, ErrorResponse } from "../types/domain.ts";
+import type { CameraSettings } from "../types/domain.ts";
+import { parseJsonObjectBody } from "../utils/requestBody.ts";
 
 export class CameraSettingsController {
   private readonly service: CameraSettingsService;
@@ -18,16 +19,15 @@ export class CameraSettingsController {
   };
 
   public readonly updateCameraSettings = async (c: Context) => {
-    try {
-      const body =
-        await c.req.json<Partial<Record<keyof CameraSettings, unknown>>>();
-      return c.json(this.service.updateSettingsPayload(body), 200);
-    } catch {
-      const errorResponse: ErrorResponse = {
-        error: "No se pudieron actualizar los ajustes de cámara.",
-      };
-      return c.json(errorResponse, 400);
-    }
+    const parsed = await parseJsonObjectBody<
+      Partial<Record<keyof CameraSettings, unknown>>
+    >(
+      c,
+      "El cuerpo debe ser un objeto JSON con los ajustes de cámara.",
+      "No se pudieron actualizar los ajustes de cámara.",
+    );
+    if (!parsed.ok) return parsed.response;
+    return c.json(this.service.updateSettingsPayload(parsed.data), 200);
   };
 }
 

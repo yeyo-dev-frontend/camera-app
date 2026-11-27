@@ -20,6 +20,7 @@
     "constants/**/*.ts",
     "middlewares/**/*.ts",
     "services/**/*.ts",
+    "utils/**/*.ts",
     "controllers/**/*.ts",
     "routes/**/*.ts",
     "tests/**/*.ts"

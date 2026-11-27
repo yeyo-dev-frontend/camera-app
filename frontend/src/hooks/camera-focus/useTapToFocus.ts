@@ -26,12 +26,16 @@ export interface UseTapToFocusResult {
   readonly handleFocusLayout: (event: LayoutChangeEvent) => void;
 }
 
+interface ScopedFocusPoint extends FocusPointState {
+  readonly sessionKey: string;
+}
+
 export function useTapToFocus(
   cameraRef: RefObject<CameraControllerHandle | null>,
   enabled: boolean = true,
   sessionKey: string = "",
 ): UseTapToFocusResult {
-  const [focusPoint, setFocusPoint] = useState<FocusPointState | null>(null);
+  const [focusPoint, setFocusPoint] = useState<ScopedFocusPoint | null>(null);
   const [scaleAnim] = useState(() => new Animated.Value(1));
   const [opacityAnim] = useState(() => new Animated.Value(0));
   const [dripAnim] = useState(() => new Animated.Value(0));
@@ -71,10 +75,11 @@ export function useTapToFocus(
       opacityAnim.stopAnimation();
       scaleAnim.stopAnimation();
       dripAnim.stopAnimation();
-      const displayPoint: FocusPointState = {
+      const displayPoint: ScopedFocusPoint = {
         x: Math.max(54, Math.min(width - 54, x)),
         y: Math.max(40, Math.min(height - 60, y)),
         focused: false,
+        sessionKey,
       };
       setFocusPoint(displayPoint);
       hapticsService.selection();
@@ -124,11 +129,12 @@ export function useTapToFocus(
         dismiss();
       }
     },
-    [cameraRef, enabled, opacityAnim, scaleAnim, dripAnim],
+    [cameraRef, enabled, sessionKey, opacityAnim, scaleAnim, dripAnim],
   );
 
   return {
-    focusPoint: enabled ? focusPoint : null,
+    focusPoint:
+      enabled && focusPoint?.sessionKey === sessionKey ? focusPoint : null,
     scaleAnim,
     opacityAnim,
     dripAnim,

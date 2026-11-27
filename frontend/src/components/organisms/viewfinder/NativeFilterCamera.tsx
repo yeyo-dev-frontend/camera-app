@@ -36,6 +36,7 @@ export interface NativeFilterCameraProps {
   readonly activeFilter: ResolvedFilter;
   readonly showParanormalOverlay: boolean;
   readonly isActive: boolean;
+  readonly isBusy?: boolean;
   readonly onReadyChange: (ready: boolean) => void;
 }
 
@@ -51,6 +52,7 @@ function NativeFilterCameraImpl({
   activeFilter,
   showParanormalOverlay,
   isActive,
+  isBusy = false,
   onReadyChange,
 }: NativeFilterCameraProps) {
   const {
@@ -73,6 +75,7 @@ function NativeFilterCameraImpl({
     faceEffect,
     mirrorFront,
     isActive,
+    isBusy,
     onReadyChange,
   });
 

@@ -1,0 +1,112 @@
+import crypto from "node:crypto";
+
+import type {
+  CaptureAnalysisInput,
+  FilterLoreProfile,
+  ParanormalPhase,
+  ThreatLevel,
+} from "../types/domain.ts";
+
+export interface NormalizedCaptureInput {
+  readonly filterId: string;
+  readonly filterName: string;
+  readonly intensity: number;
+  readonly showParanormalOverlay: boolean;
+  readonly fileSize: number;
+  readonly byteSignature: string;
+}
+
+export interface ComputedSpectralMetrics {
+  readonly digest: string;
+  readonly emfValue: number;
+  readonly freqValue: number;
+  readonly tempDrop: number;
+  readonly threatLevel: ThreatLevel;
+  readonly anomalyIndex: number;
+  readonly verdictIndex: number;
+}
+
+function clampNumber(
+  value: unknown,
+  min: number,
+  max: number,
+  fallback: number,
+): number {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(max, Math.max(min, parsed));
+}
+
+export function resolveThreatLevel(emfValue: number): ThreatLevel {
+  if (emfValue >= 8.2) return "CRÍTICO";
+  if (emfValue >= 5.8) return "ALTO";
+  if (emfValue >= 3.5) return "MODERADO";
+  return "LATENTE";
+}
+
+export function normalizeCaptureInput(
+  payload: CaptureAnalysisInput = {},
+): NormalizedCaptureInput {
+  const safe: CaptureAnalysisInput =
+    payload && typeof payload === "object" && !Array.isArray(payload)
+      ? payload
+      : {};
+  const filterId =
+    typeof safe.filterId === "string" && safe.filterId.trim()
+      ? safe.filterId.trim().toLowerCase()
+      : "abismo";
+  const filterName =
+    typeof safe.filterName === "string" && safe.filterName.trim()
+      ? safe.filterName.trim().toUpperCase()
+      : filterId.toUpperCase();
+  const byteSignature =
+    typeof safe.byteSignature === "string" && safe.byteSignature.trim()
+      ? safe.byteSignature.trim()
+      : "00ff8a3c";
+
+  return {
+    filterId,
+    filterName,
+    intensity: clampNumber(safe.intensity, 0, 1, 1),
+    showParanormalOverlay: Boolean(safe.showParanormalOverlay ?? true),
+    fileSize: clampNumber(safe.fileSize, 0, 100_000_000, 0),
+    byteSignature,
+  };
+}
+
+export function computeSpectralMetrics(
+  input: NormalizedCaptureInput,
+  profile: FilterLoreProfile,
+  phase: ParanormalPhase,
+): ComputedSpectralMetrics {
+  const seedInput = `${input.filterId}:${input.intensity.toFixed(2)}:${input.showParanormalOverlay}:${input.fileSize}:${input.byteSignature}`;
+  const digest = crypto.createHash("sha256").update(seedInput).digest("hex");
+
+  const n1 = parseInt(digest.slice(0, 4), 16) / 65535;
+  const n2 = parseInt(digest.slice(4, 8), 16) / 65535;
+  const n3 = parseInt(digest.slice(8, 12), 16) / 65535;
+
+  const overlayBoost =
+    input.showParanormalOverlay && input.filterId !== "original" ? 1.4 : 0;
+  const rawEmf =
+    phase.baseEmfFloor +
+    profile.resonanceBonus * (0.45 + input.intensity * 0.55) +
+    overlayBoost +
+    n1 * 2.6;
+
+  const emfValue = Math.min(12.9, Math.max(0.8, Number(rawEmf.toFixed(1))));
+  const freqValue = Number(
+    (14.2 + n2 * 11.4 + input.intensity * 3.1).toFixed(1),
+  );
+  const tempDrop = Number((-1.2 - n3 * 5.8 - input.intensity * 1.9).toFixed(1));
+
+  return {
+    digest,
+    emfValue,
+    freqValue,
+    tempDrop,
+    threatLevel: resolveThreatLevel(emfValue),
+    anomalyIndex: parseInt(digest.slice(12, 14), 16) % profile.anomalies.length,
+    verdictIndex: parseInt(digest.slice(14, 16), 16) % profile.verdicts.length,
+  };
+}

@@ -39,7 +39,8 @@ function BottomCameraControlsImpl({
       />
       <ShutterControls
         mode={mode}
-        isBusy={isBusy || !cameraReady}
+        isBusy={isBusy}
+        disabled={isBusy || !cameraReady}
         onTakePicture={onTakePicture}
         onToggleVideo={onToggleVideo}
         isRecording={isRecording}

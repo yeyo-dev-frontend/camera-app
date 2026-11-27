@@ -12,6 +12,7 @@ export interface ShutterControlsProps {
   readonly onToggleVideo: () => void;
   readonly isRecording: boolean;
   readonly isBusy: boolean;
+  readonly disabled?: boolean;
   readonly recordPulseAnim: Animated.Value;
 }
 
@@ -21,6 +22,7 @@ function ShutterControlsImpl({
   onToggleVideo,
   isRecording,
   isBusy,
+  disabled = isBusy,
   recordPulseAnim,
 }: ShutterControlsProps) {
   const videoIsPrimary = mode === CAMERA_MODES.VIDEO || isRecording;
@@ -34,7 +36,7 @@ function ShutterControlsImpl({
             key={buttonMode}
             isVideo={isVideo}
             primary={isVideo === videoIsPrimary}
-            disabled={isBusy || (!isVideo && isRecording)}
+            disabled={disabled || (!isVideo && isRecording)}
             isBusy={isBusy}
             isRecording={isRecording}
             recordPulseAnim={recordPulseAnim}

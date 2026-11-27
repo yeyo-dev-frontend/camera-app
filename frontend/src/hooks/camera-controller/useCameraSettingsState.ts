@@ -1,18 +1,5 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type RefObject,
-} from "react";
+import { useMemo, type RefObject } from "react";
 
-import { CAMERA_MODES, DEFAULT_SCENE_PROFILES } from "../../constants/theme";
-import {
-  fetchCameraSettings,
-  syncCameraSettings,
-} from "../../services/api/paranormalApiService";
-import { hapticsService } from "../../services/haptics/hapticsService";
-import { deleteTempFileQuietly } from "../../services/skia-photo/skiaDataLoader";
 import type {
   CameraFacing,
   CameraMode,
@@ -26,10 +13,9 @@ import type {
   TimerSeconds,
   VideoEffect,
 } from "../../types/camera";
-import {
-  clampExposureBias,
-  clampZoomFactor,
-} from "../../utils/cameraHardwareControls";
+import { useCameraOpticsState } from "./useCameraOpticsState";
+import { useCameraRemoteSettings } from "./useCameraRemoteSettings";
+import { useCameraSessionUiState } from "./useCameraSessionUiState";
 
 export interface UseCameraSettingsStateResult {
   readonly videoMuted: boolean;
@@ -59,281 +45,88 @@ export function useCameraSettingsState(
   runtimeRef: RefObject<CameraRuntimeSnapshot>,
   onCameraReadyChange: (ready: boolean) => void,
 ): UseCameraSettingsStateResult {
-  const [facing, setFacing] = useState<CameraFacing>("back");
-  const [mode, setMode] = useState<CameraMode>(CAMERA_MODES.PICTURE);
-  const [videoMuted, setVideoMuted] = useState(false);
-  const [videoEffect, setVideoEffect] = useState<VideoEffect>("vhs");
-  const [flash, setFlashState] = useState<FlashMode>("off");
-  const [enableTorch, setEnableTorchState] = useState(false);
-  const [timerSeconds, setTimerSecondsState] = useState<TimerSeconds>(0);
-  const [photoQuality, setPhotoQualityState] = useState<PhotoQuality>("high");
-  const [zoom, setZoomState] = useState<number>(1);
-  const [exposureBias, setExposureBiasState] = useState<number>(0);
-  const [faceEffect, setFaceEffectState] = useState<FaceEffectMode>("off");
-  const [showFilterBar, setShowFilterBarState] = useState(true);
-  const [showParanormalOverlay, setShowParanormalOverlayState] = useState(true);
-  const [showGuides, setShowGuidesState] = useState(true);
-  const [mirrorFront, setMirrorFrontState] = useState(true);
-  const [activeProfileId, setActiveProfileId] = useState("exploracion");
-  const [sceneProfiles, setSceneProfiles] = useState<SceneProfile[]>(
-    DEFAULT_SCENE_PROFILES,
-  );
-  const [settingsVisible, setSettingsVisible] = useState(false);
-  const [lastPhoto, setLastPhoto] = useState<CapturedPhotoInfo | null>(null);
-  const [previewModalVisible, setPreviewModalVisible] = useState(false);
-
-  useEffect(
-    () => () => deleteTempFileQuietly(runtimeRef.current.lastPhoto?.uri),
-    [runtimeRef],
-  );
-
-  useEffect(() => {
-    let mounted = true;
-    fetchCameraSettings().then(({ settings, profiles }) => {
-      if (!mounted) return;
-      if (profiles?.length) setSceneProfiles(profiles);
-      if (settings) {
-        if (settings.flash) setFlashState(settings.flash);
-        if (typeof settings.enableTorch === "boolean")
-          setEnableTorchState(settings.enableTorch);
-        if (typeof settings.timerSeconds === "number")
-          setTimerSecondsState(settings.timerSeconds);
-        if (settings.photoQuality) setPhotoQualityState(settings.photoQuality);
-        if (typeof settings.zoom === "number")
-          setZoomState(clampZoomFactor(settings.zoom));
-        if (typeof settings.exposureBias === "number")
-          setExposureBiasState(clampExposureBias(settings.exposureBias));
-        if (typeof settings.showFilterBar === "boolean")
-          setShowFilterBarState(settings.showFilterBar);
-        if (typeof settings.showParanormalOverlay === "boolean")
-          setShowParanormalOverlayState(settings.showParanormalOverlay);
-        if (typeof settings.showGuides === "boolean")
-          setShowGuidesState(settings.showGuides);
-        if (typeof settings.mirrorFront === "boolean")
-          setMirrorFrontState(settings.mirrorFront);
-        if (settings.activeProfileId)
-          setActiveProfileId(settings.activeProfileId);
-      }
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
-  const setFlash = useCallback((value: FlashMode) => {
-    hapticsService.selection();
-    setFlashState(value);
-    syncCameraSettings({ flash: value });
-  }, []);
-
-  const setEnableTorch = useCallback((value: boolean) => {
-    hapticsService.selection();
-    setEnableTorchState(value);
-    syncCameraSettings({ enableTorch: value });
-  }, []);
-
-  const setTimerSeconds = useCallback((value: TimerSeconds) => {
-    hapticsService.selection();
-    setTimerSecondsState(value);
-    syncCameraSettings({ timerSeconds: value });
-  }, []);
-
-  const setPhotoQuality = useCallback((value: PhotoQuality) => {
-    hapticsService.selection();
-    setPhotoQualityState(value);
-    syncCameraSettings({ photoQuality: value });
-  }, []);
-
-  const setZoom = useCallback((value: number) => {
-    const next = clampZoomFactor(value);
-    hapticsService.selection();
-    setZoomState(next);
-    syncCameraSettings({ zoom: next });
-  }, []);
-
-  const stepZoom = useCallback((delta: number) => {
-    hapticsService.selection();
-    setZoomState((prev) => {
-      const next = clampZoomFactor(prev + delta);
-      syncCameraSettings({ zoom: next });
-      return next;
-    });
-  }, []);
-
-  const setExposureBias = useCallback((value: number) => {
-    const next = clampExposureBias(value);
-    hapticsService.selection();
-    setExposureBiasState(next);
-    syncCameraSettings({ exposureBias: next });
-  }, []);
-
-  const stepExposureBias = useCallback((delta: number) => {
-    hapticsService.selection();
-    setExposureBiasState((prev) => {
-      const next = clampExposureBias(prev + delta);
-      syncCameraSettings({ exposureBias: next });
-      return next;
-    });
-  }, []);
-
-  const resetOptics = useCallback(() => {
-    hapticsService.selection();
-    setZoomState(1);
-    setExposureBiasState(0);
-    setFaceEffectState("off");
-    syncCameraSettings({ zoom: 1, exposureBias: 0 });
-  }, []);
-
-  const setFaceEffect = useCallback((value: FaceEffectMode) => {
-    hapticsService.selection();
-    setFaceEffectState(value);
-  }, []);
-
-  const setShowFilterBar = useCallback((value: boolean) => {
-    hapticsService.selection();
-    setShowFilterBarState(value);
-    syncCameraSettings({ showFilterBar: value });
-  }, []);
-
-  const setShowParanormalOverlay = useCallback((value: boolean) => {
-    hapticsService.selection();
-    setShowParanormalOverlayState(value);
-    syncCameraSettings({ showParanormalOverlay: value });
-  }, []);
-
-  const setShowGuides = useCallback((value: boolean) => {
-    hapticsService.selection();
-    setShowGuidesState(value);
-    syncCameraSettings({ showGuides: value });
-  }, []);
-
-  const setMirrorFront = useCallback((value: boolean) => {
-    hapticsService.selection();
-    setMirrorFrontState(value);
-    syncCameraSettings({ mirrorFront: value });
-  }, []);
-
-  const toggleVideoMute = useCallback(() => {
-    if (!runtimeRef.current.isRecording && !runtimeRef.current.isBusy)
-      setVideoMuted((v) => !v);
-  }, [runtimeRef]);
-  const selectVideoEffect = useCallback(
-    (value: VideoEffect) => {
-      if (
-        !runtimeRef.current.isRecording &&
-        !runtimeRef.current.isBusy &&
-        (value === "vhs" || value === "night")
-      )
-        setVideoEffect(value);
-    },
-    [runtimeRef],
-  );
-  const selectMode = useCallback(
-    (nextMode: CameraMode) => {
-      const { isRecording, isBusy, mode: cur } = runtimeRef.current;
-      if (isRecording || isBusy || cur === nextMode) return;
-      hapticsService.selection();
-      onCameraReadyChange(false);
-      setMode(nextMode);
-    },
-    [runtimeRef, onCameraReadyChange],
-  );
-  const toggleCameraFacing = useCallback(() => {
-    if (runtimeRef.current.isRecording || runtimeRef.current.isBusy) return;
-    hapticsService.selection();
-    onCameraReadyChange(false);
-    setFacing((cur) => (cur === "back" ? "front" : "back"));
-  }, [runtimeRef, onCameraReadyChange]);
-  const openSettings = useCallback(() => {
-    hapticsService.selection();
-    setSettingsVisible(true);
-  }, []);
-  const closeSettings = useCallback(() => setSettingsVisible(false), []);
-  const openPhotoPreview = useCallback(() => {
-    if (runtimeRef.current.lastPhoto?.uri) {
-      hapticsService.selection();
-      setPreviewModalVisible(true);
-    }
-  }, [runtimeRef]);
-  const closePhotoPreview = useCallback(
-    () => setPreviewModalVisible(false),
-    [],
-  );
+  const optics = useCameraOpticsState();
+  const remote = useCameraRemoteSettings(optics.hydrateOptics);
+  const sessionUi = useCameraSessionUiState(runtimeRef, onCameraReadyChange);
 
   const setters = useMemo<CameraSettingsSetters>(
     () => ({
-      toggleVideoMute,
-      selectVideoEffect,
-      setMode,
-      setFlash,
-      setEnableTorch,
-      setTimerSeconds,
-      setPhotoQuality,
-      setZoom,
-      stepZoom,
-      setExposureBias,
-      stepExposureBias,
-      setFaceEffect,
-      resetOptics,
-      setShowFilterBar,
-      setShowParanormalOverlay,
-      setShowGuides,
-      setMirrorFront,
-      setActiveProfileId,
-      setLastPhoto,
-      selectMode,
-      toggleCameraFacing,
-      openSettings,
-      closeSettings,
-      openPhotoPreview,
-      closePhotoPreview,
+      toggleVideoMute: sessionUi.toggleVideoMute,
+      selectVideoEffect: sessionUi.selectVideoEffect,
+      setMode: sessionUi.setMode,
+      setFlash: remote.setFlash,
+      setEnableTorch: remote.setEnableTorch,
+      setTimerSeconds: remote.setTimerSeconds,
+      setPhotoQuality: remote.setPhotoQuality,
+      setZoom: optics.setZoom,
+      stepZoom: optics.stepZoom,
+      setExposureBias: optics.setExposureBias,
+      stepExposureBias: optics.stepExposureBias,
+      setFaceEffect: optics.setFaceEffect,
+      resetOptics: optics.resetOptics,
+      setShowFilterBar: remote.setShowFilterBar,
+      setShowParanormalOverlay: remote.setShowParanormalOverlay,
+      setShowGuides: remote.setShowGuides,
+      setMirrorFront: remote.setMirrorFront,
+      setActiveProfileId: remote.setActiveProfileId,
+      setLastPhoto: sessionUi.setLastPhoto,
+      selectMode: sessionUi.selectMode,
+      toggleCameraFacing: sessionUi.toggleCameraFacing,
+      openSettings: sessionUi.openSettings,
+      closeSettings: sessionUi.closeSettings,
+      openPhotoPreview: sessionUi.openPhotoPreview,
+      closePhotoPreview: sessionUi.closePhotoPreview,
     }),
     [
-      toggleVideoMute,
-      selectVideoEffect,
-      setFlash,
-      setEnableTorch,
-      setTimerSeconds,
-      setPhotoQuality,
-      setZoom,
-      stepZoom,
-      setExposureBias,
-      stepExposureBias,
-      setFaceEffect,
-      resetOptics,
-      setShowFilterBar,
-      setShowParanormalOverlay,
-      setShowGuides,
-      setMirrorFront,
-      selectMode,
-      toggleCameraFacing,
-      openSettings,
-      closeSettings,
-      openPhotoPreview,
-      closePhotoPreview,
+      sessionUi.toggleVideoMute,
+      sessionUi.selectVideoEffect,
+      sessionUi.setMode,
+      remote.setFlash,
+      remote.setEnableTorch,
+      remote.setTimerSeconds,
+      remote.setPhotoQuality,
+      optics.setZoom,
+      optics.stepZoom,
+      optics.setExposureBias,
+      optics.stepExposureBias,
+      optics.setFaceEffect,
+      optics.resetOptics,
+      remote.setShowFilterBar,
+      remote.setShowParanormalOverlay,
+      remote.setShowGuides,
+      remote.setMirrorFront,
+      remote.setActiveProfileId,
+      sessionUi.setLastPhoto,
+      sessionUi.selectMode,
+      sessionUi.toggleCameraFacing,
+      sessionUi.openSettings,
+      sessionUi.closeSettings,
+      sessionUi.openPhotoPreview,
+      sessionUi.closePhotoPreview,
     ],
   );
+
   return {
-    videoMuted,
-    videoEffect,
-    facing,
-    mode,
-    flash,
-    enableTorch,
-    timerSeconds,
-    photoQuality,
-    zoom,
-    exposureBias,
-    faceEffect,
-    showFilterBar,
-    showParanormalOverlay,
-    showGuides,
-    mirrorFront,
-    activeProfileId,
-    sceneProfiles,
-    settingsVisible,
-    lastPhoto,
-    previewModalVisible,
+    videoMuted: sessionUi.videoMuted,
+    videoEffect: sessionUi.videoEffect,
+    facing: sessionUi.facing,
+    mode: sessionUi.mode,
+    flash: remote.flash,
+    enableTorch: remote.enableTorch,
+    timerSeconds: remote.timerSeconds,
+    photoQuality: remote.photoQuality,
+    zoom: optics.zoom,
+    exposureBias: optics.exposureBias,
+    faceEffect: optics.faceEffect,
+    showFilterBar: remote.showFilterBar,
+    showParanormalOverlay: remote.showParanormalOverlay,
+    showGuides: remote.showGuides,
+    mirrorFront: remote.mirrorFront,
+    activeProfileId: remote.activeProfileId,
+    sceneProfiles: remote.sceneProfiles,
+    settingsVisible: sessionUi.settingsVisible,
+    lastPhoto: sessionUi.lastPhoto,
+    previewModalVisible: sessionUi.previewModalVisible,
     setters,
   };
 }

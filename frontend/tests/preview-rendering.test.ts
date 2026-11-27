@@ -1,7 +1,5 @@
 import type { SkCanvas, SkImage } from "@shopify/react-native-skia";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import test from "node:test";
 
 import { CAMERA_FILTERS, getFilterById } from "../src/constants/filters.ts";
@@ -12,48 +10,23 @@ import type {
 } from "../src/types/filters.ts";
 import { resolveFilter } from "../src/utils/filterSettings.ts";
 import { getFrameGeometry } from "../src/utils/frameGeometry.ts";
+import {
+  hydrateWorkletExport,
+  loadSkiaModule,
+  Skia,
+} from "./helpers/skiaTestLoader.ts";
 
-const require = createRequire(import.meta.url);
-const CanvasKit = await require("canvaskit-wasm")();
-const {
-  JsiSkApi,
-} = require("@shopify/react-native-skia/lib/commonjs/skia/web/JsiSkia");
-const types = require("@shopify/react-native-skia/lib/commonjs/skia/types");
-const Skia = JsiSkApi(CanvasKit);
-
-// Use real Skia rasterization in Node, substituting only the native entry point.
-const { code } = require("@babel/core").transformSync(
-  readFileSync(
-    new URL("../src/services/filterRenderer.ts", import.meta.url),
-    "utf8",
-  ),
-  {
-    filename: "filterRenderer.ts",
-    configFile: false,
-    babelrc: false,
-    plugins: [
-      "@babel/plugin-transform-typescript",
-      "@babel/plugin-transform-modules-commonjs",
-    ],
-  },
-);
-
-const exportsObj: {
-  drawPhotoFilter?: (params: DrawPhotoFilterParams) => void;
-  drawParanormalOverlay?: (
+const { exports: filterRenderer } = loadSkiaModule<{
+  drawPhotoFilter: (params: DrawPhotoFilterParams) => void;
+  drawParanormalOverlay: (
     canvas: SkCanvas,
     image: SkImage,
     width: number,
     height: number,
   ) => void;
-} = {};
-new Function("require", "exports", code)(
-  () => ({ ...types, Skia }),
-  exportsObj,
-);
-const { drawPhotoFilter, drawParanormalOverlay } = exportsObj as Required<
-  typeof exportsObj
->;
+}>(new URL("../src/services/filterRenderer.ts", import.meta.url));
+
+const { drawPhotoFilter, drawParanormalOverlay } = filterRenderer;
 
 function fixture(width: number, height: number): SkImage {
   const surface = Skia.Surface.Make(width, height);
@@ -146,6 +119,86 @@ test("NOIR is grayscale on actual pixels, zero intensity restores the source", (
     const zero = render(resolveFilter(preset, 0));
     assert.deepEqual(zero.readPixels(), sensor.readPixels(), preset.id);
     zero.dispose();
+  }
+});
+
+test("drawPhotoFilter cleans up safely when custom render hooks throw", () => {
+  const surface = Skia.Surface.Make(80, 60);
+  const srcRect = Skia.XYWHRect(0, 0, 80, 60);
+  const dstRect = Skia.XYWHRect(0, 0, 80, 60);
+  try {
+    assert.throws(
+      () =>
+        drawPhotoFilter({
+          canvas: surface.getCanvas(),
+          skImage: sensor,
+          srcRect,
+          dstRect,
+          outW: 80,
+          outH: 60,
+          filter: resolveFilter(getFilterById("vhs"), 1),
+          onAfterBaseImage: () => {
+            throw new Error("simulated overlay error");
+          },
+        }),
+      /simulated overlay error/,
+    );
+    drawPhotoFilter({
+      canvas: surface.getCanvas(),
+      skImage: sensor,
+      srcRect,
+      dstRect,
+      outW: 80,
+      outH: 60,
+      filter: resolveFilter(getFilterById("abismo"), 0.8),
+    });
+  } finally {
+    srcRect.dispose();
+    dstRect.dispose();
+    surface.dispose();
+  }
+});
+
+test("worklet-compiled drawPhotoFilter and drawParanormalOverlay run cleanly in isolated runtime", () => {
+  const { exports: workletMod, localModules } = loadSkiaModule<{
+    drawPhotoFilter: (params: DrawPhotoFilterParams) => void;
+    drawParanormalOverlay: (
+      canvas: SkCanvas,
+      image: SkImage,
+      width: number,
+      height: number,
+    ) => void;
+  }>(new URL("../src/services/filterRenderer.ts", import.meta.url), {
+    worklet: true,
+  });
+
+  const workletFilter = hydrateWorkletExport(
+    workletMod.drawPhotoFilter,
+    localModules,
+  );
+  const workletOverlay = hydrateWorkletExport(
+    workletMod.drawParanormalOverlay,
+    localModules,
+  );
+
+  const surface = Skia.Surface.Make(80, 60);
+  const srcRect = Skia.XYWHRect(0, 0, 80, 60);
+  const dstRect = Skia.XYWHRect(0, 0, 80, 60);
+  try {
+    workletFilter({
+      canvas: surface.getCanvas(),
+      skImage: sensor,
+      srcRect,
+      dstRect,
+      outW: 80,
+      outH: 60,
+      filter: resolveFilter(getFilterById("vhs"), 0.9),
+    });
+    workletOverlay(surface.getCanvas(), sensor, 80, 60);
+  } finally {
+    srcRect.dispose();
+    dstRect.dispose();
+    surface.dispose();
   }
 });
 

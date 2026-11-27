@@ -89,6 +89,8 @@ export function isMlKitFaceDetectorAvailable(): boolean {
 export interface CreateLiveMlKitOutputOptions {
   readonly facing: CameraFacing;
   readonly mirrorFront: boolean;
+  readonly getMirrorFront?: () => boolean;
+  readonly shouldIgnore?: () => boolean;
   readonly onFaceDetected: (
     face: DetectedFaceLandmarks | null,
     timestamp: number,
@@ -115,6 +117,8 @@ function selectPrimaryFace(
 export function createLiveMlKitFaceOutput({
   facing,
   mirrorFront,
+  getMirrorFront,
+  shouldIgnore,
   onFaceDetected,
   onError,
 }: CreateLiveMlKitOutputOptions): CameraOutput | null {
@@ -127,12 +131,13 @@ export function createLiveMlKitFaceOutput({
       runLandmarks: true,
       runContours: true,
       runClassifications: true,
-      minFaceSize: 0.12,
+      minFaceSize: 0.1,
       trackingEnabled: false,
       cameraFacing: facing,
       autoMode: false,
       outputResolution: "preview",
       onFacesDetected(faces) {
+        if (shouldIgnore?.()) return;
         const primary = selectPrimaryFace(faces);
         if (!primary) {
           onFaceDetected(null, 0);
@@ -140,12 +145,14 @@ export function createLiveMlKitFaceOutput({
         }
         // On Android, CameraX ImageAnalysis delivers upright unmirrored pixels,
         // while our Skia preview mirrors the front camera when mirrorFront is on.
+        const effectiveMirror = getMirrorFront ? getMirrorFront() : mirrorFront;
         const mirrorX =
-          Platform.OS === "android" && facing === "front" && mirrorFront;
+          Platform.OS === "android" && facing === "front" && effectiveMirror;
         const normalized = normalizeMlKitFace(primary, { mirrorX });
         onFaceDetected(normalized, normalized ? Date.now() : 0);
       },
       onError(error) {
+        if (shouldIgnore?.()) return;
         onError?.(error);
       },
     });
@@ -163,18 +170,21 @@ export function detectFaceInPhotoWithMlKit(
   if (!mod || !photoUri) return null;
 
   try {
+    // Use "fast" mode for still photos as well: ML Kit contour extraction runs
+    // ~15-30x faster without stalling the JS thread on mid-range Android CPUs.
     cachedImageDetector ??= mod.createImageFaceDetector({
-      performanceMode: "accurate",
+      performanceMode: "fast",
       runLandmarks: true,
       runContours: true,
       runClassifications: true,
-      minFaceSize: 0.1,
+      minFaceSize: 0.06,
     });
     const faces = cachedImageDetector.detectFaces(photoUri);
     const primary = selectPrimaryFace(faces);
     if (!primary) return null;
     return normalizeMlKitFace(primary, { mirrorX: flipHorizontal });
-  } catch {
+  } catch (error) {
+    console.warn("ML Kit image face detector:", error);
     return null;
   }
 }

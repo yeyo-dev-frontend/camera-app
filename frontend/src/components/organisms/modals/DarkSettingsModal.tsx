@@ -12,31 +12,24 @@ import type {
   FlashMode,
   PhotoQuality,
   SceneProfile,
-  SegmentedOption,
   TimerSeconds,
 } from "../../../types/camera";
 import type { FilterCollectionKey } from "../../../types/filters";
+import {
+  HUD_DISPLAY_OPTIONS,
+  LIGHTING_OPTIONS,
+  mapHudDisplayModeToSettings,
+  mapLightingModeToSettings,
+  resolveHudDisplayMode,
+  resolveLightingMode,
+  type HudDisplayMode,
+  type LightingMode,
+} from "../../../utils/settingsModalModes";
 import { Box, PressArea } from "../../atoms";
 import { ModalHeaderBar } from "../../molecules/settings-controls/ModalHeaderBar";
 import { SceneProfileSelector } from "../../molecules/settings-controls/SceneProfileSelector";
 import { SegmentedOptionRow } from "../../molecules/settings-controls/SegmentedOptionRow";
 import { SettingToggleItem } from "../../molecules/settings-controls/SettingToggleItem";
-
-type LightingMode = "off" | "auto" | "flash" | "torch";
-type HudDisplayMode = "full" | "filters" | "clean";
-
-const LIGHTING_OPTIONS: readonly SegmentedOption<LightingMode>[] = [
-  { key: "off", label: "APAGADA" },
-  { key: "auto", label: "AUTO" },
-  { key: "flash", label: "FLASH" },
-  { key: "torch", label: "LINTERNA" },
-];
-
-const HUD_DISPLAY_OPTIONS: readonly SegmentedOption<HudDisplayMode>[] = [
-  { key: "full", label: "COMPLETO" },
-  { key: "filters", label: "SOLO FILTROS" },
-  { key: "clean", label: "LIMPIO" },
-];
 
 export interface DarkSettingsModalProps {
   readonly visible: boolean;
@@ -89,40 +82,36 @@ function DarkSettingsModalImpl({
   sceneProfiles,
   onApplySceneProfile,
 }: DarkSettingsModalProps) {
-  // Unifica Flash + Linterna en un solo control ("ILUMINACIÓN")
-  const lightingMode = useMemo<LightingMode>(() => {
-    if (enableTorch) return "torch";
-    if (flash === "on") return "flash";
-    if (flash === "auto") return "auto";
-    return "off";
-  }, [enableTorch, flash]);
+  const lightingMode = useMemo(
+    () => resolveLightingMode(flash, enableTorch),
+    [flash, enableTorch],
+  );
 
   const handleSelectLighting = useCallback(
     (mode: LightingMode) => {
-      const nextTorch = mode === "torch";
-      const nextFlash: FlashMode =
-        mode === "flash" ? "on" : mode === "auto" ? "auto" : "off";
-      if (flash !== nextFlash) setFlash(nextFlash);
-      if (enableTorch !== nextTorch) setEnableTorch(nextTorch);
+      const next = mapLightingModeToSettings(mode);
+      if (flash !== next.flash) setFlash(next.flash);
+      if (enableTorch !== next.enableTorch) setEnableTorch(next.enableTorch);
     },
     [flash, enableTorch, setFlash, setEnableTorch],
   );
 
-  // Unifica Barra de filtros + Presencia paranormal + Mira/Guías en "PANTALLA Y EFECTOS"
-  const hudDisplayMode = useMemo<HudDisplayMode>(() => {
-    if (showFilterBar && (showParanormalOverlay || showGuides)) return "full";
-    if (showFilterBar) return "filters";
-    return "clean";
-  }, [showFilterBar, showParanormalOverlay, showGuides]);
+  const hudDisplayMode = useMemo(
+    () =>
+      resolveHudDisplayMode(showFilterBar, showParanormalOverlay, showGuides),
+    [showFilterBar, showParanormalOverlay, showGuides],
+  );
 
   const handleSelectHudDisplay = useCallback(
     (mode: HudDisplayMode) => {
-      const nextBar = mode !== "clean";
-      const nextExtras = mode === "full";
-      if (showFilterBar !== nextBar) setShowFilterBar(nextBar);
-      if (showParanormalOverlay !== nextExtras)
-        setShowParanormalOverlay(nextExtras);
-      if (showGuides !== nextExtras) setShowGuides(nextExtras);
+      const next = mapHudDisplayModeToSettings(mode);
+      if (showFilterBar !== next.showFilterBar) {
+        setShowFilterBar(next.showFilterBar);
+      }
+      if (showParanormalOverlay !== next.showParanormalOverlay) {
+        setShowParanormalOverlay(next.showParanormalOverlay);
+      }
+      if (showGuides !== next.showGuides) setShowGuides(next.showGuides);
     },
     [
       showFilterBar,

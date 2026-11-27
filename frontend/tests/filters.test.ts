@@ -81,4 +81,10 @@ test("registerRemoteFilters registers valid remote presets and ignores invalid o
   assert.ok(all.some((f) => f.id === "ectoplasma"));
   assert.ok(!all.some((f) => f.id === "broken"));
   assert.equal(getFilterById("ectoplasma").id, "ectoplasma");
+
+  // Switching to base collection hides remote chips without breaking lookup of
+  // previously registered remote presets.
+  const baseOnly = registerRemoteFilters([]);
+  assert.ok(!baseOnly.some((f) => f.id === "ectoplasma"));
+  assert.equal(getFilterById("ectoplasma").id, "ectoplasma");
 });

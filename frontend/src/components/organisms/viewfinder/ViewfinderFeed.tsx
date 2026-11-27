@@ -93,6 +93,7 @@ function ViewfinderFeedImpl(props: ViewfinderFeedProps) {
           activeFilter={activeFilter}
           showParanormalOverlay={showParanormalOverlay}
           isActive={active}
+          isBusy={props.isBusy}
         />
       ) : (
         active && (

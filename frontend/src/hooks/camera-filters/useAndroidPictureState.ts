@@ -1,10 +1,12 @@
 import { Skia, type SkPicture } from "@shopify/react-native-skia";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useSharedValue, type SharedValue } from "react-native-reanimated";
 import {
   createSynchronizable,
   type Synchronizable,
 } from "react-native-worklets";
+
+import { createPictureLifecycleController } from "./pictureLifecycle";
 
 export interface UseAndroidPictureStateResult {
   readonly picture: SharedValue<SkPicture>;
@@ -22,40 +24,36 @@ export function useAndroidPictureState(): UseAndroidPictureStateResult {
   }, []);
   const picture = useSharedValue<SkPicture>(empty);
   const pending = useMemo(() => createSynchronizable(false), []);
-  const mounted = useRef(true);
-  const retiredRef = useRef<SkPicture | null>(null);
+
+  const lifecycle = useMemo(
+    () =>
+      createPictureLifecycleController<SkPicture>({
+        empty,
+        getCurrent: () => picture.get(),
+        setCurrent: (next) => {
+          picture.set(next);
+        },
+        ringSize: 4,
+        unmountDelayMs: 300,
+      }),
+    [picture, empty],
+  );
 
   useEffect(() => {
-    mounted.current = true;
     return () => {
-      mounted.current = false;
-      const current = picture.get();
-      picture.set(empty);
-      if (retiredRef.current && retiredRef.current !== empty) {
-        retiredRef.current.dispose();
-        retiredRef.current = null;
-      }
-      if (current && current !== empty) current.dispose();
+      lifecycle.unmount();
     };
-  }, [picture, empty]);
+  }, [lifecycle]);
 
   const present = useCallback(
     (next: SkPicture) => {
       try {
-        if (mounted.current) {
-          const prev = picture.get();
-          picture.set(next);
-          if (retiredRef.current && retiredRef.current !== empty)
-            retiredRef.current.dispose();
-          retiredRef.current = prev !== empty ? prev : null;
-        } else {
-          next.dispose();
-        }
+        lifecycle.present(next);
       } finally {
         pending.setBlocking(false);
       }
     },
-    [picture, pending, empty],
+    [lifecycle, pending],
   );
 
   return { picture, pending, present };

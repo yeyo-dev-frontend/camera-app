@@ -13,16 +13,23 @@ export function useDarkToast(): UseDarkToastResult {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [toastAnim] = useState(() => new Animated.Value(0));
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const toastIdRef = useRef(0);
 
   useEffect(() => {
+    const idRef = toastIdRef;
+    const timer = timeoutRef;
     return () => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+      idRef.current += 1;
+      if (timer.current) clearTimeout(timer.current);
+      toastAnim.stopAnimation();
     };
-  }, []);
+  }, [toastAnim]);
 
   const showToast = useCallback(
     (message: string) => {
+      const id = ++toastIdRef.current;
       if (timeoutRef.current) clearTimeout(timeoutRef.current);
+      toastAnim.stopAnimation();
       setToastMessage(message);
       Animated.timing(toastAnim, {
         toValue: 1,
@@ -31,11 +38,16 @@ export function useDarkToast(): UseDarkToastResult {
       }).start();
 
       timeoutRef.current = setTimeout(() => {
+        if (toastIdRef.current !== id) return;
         Animated.timing(toastAnim, {
           toValue: 0,
           duration: 280,
           useNativeDriver: true,
-        }).start(() => setToastMessage(null));
+        }).start(({ finished }) => {
+          if (finished && toastIdRef.current === id) {
+            setToastMessage(null);
+          }
+        });
       }, TOAST_DURATION_MS);
     },
     [toastAnim],

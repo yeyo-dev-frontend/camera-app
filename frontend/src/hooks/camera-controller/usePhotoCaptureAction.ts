@@ -6,8 +6,8 @@ import {
   MODE_SWITCH_DELAY_MS,
   PHOTO_QUALITY_CONFIG,
 } from "../../constants/theme";
-import { hapticsService } from "../../services/haptics/hapticsService";
 import { measureCaptureStage } from "../../services/captureTiming";
+import { hapticsService } from "../../services/haptics/hapticsService";
 import {
   ensureGalleryWriteAccess,
   saveMediaToGallery,
@@ -20,6 +20,7 @@ import type {
   CameraRuntimeSnapshot,
   CapturedPhotoInfo,
 } from "../../types/camera";
+import { buildPhotoCaptureFeedback } from "../../utils/faceEffectLabels";
 
 export interface UsePhotoCaptureActionParams {
   readonly cameraRef: RefObject<CameraControllerHandle | null>;
@@ -32,6 +33,17 @@ export interface UsePhotoCaptureActionParams {
   readonly waitForCamera: () => Promise<void>;
   readonly triggerShutterBlink: () => void;
   readonly showToast: (message: string) => void;
+}
+
+async function runShutterCountdown(
+  seconds: number,
+  showToast: (message: string) => void,
+): Promise<void> {
+  for (let remaining = seconds; remaining > 0; remaining -= 1) {
+    showToast(`DISPARO EN ${remaining}S`);
+    hapticsService.selection();
+    await new Promise((r) => setTimeout(r, 1000));
+  }
 }
 
 export function usePhotoCaptureAction({
@@ -58,7 +70,8 @@ export function usePhotoCaptureAction({
       photoQuality = "high",
       lastPhoto,
     } = runtimeRef.current;
-    if (!cameraRef.current?.takePictureAsync || isRecording || isBusy) return;
+    if (!cameraRef.current || isRecording || isBusy) return;
+    runtimeRef.current.isBusy = true;
     try {
       setIsBusy(true);
       if (!(await ensureGalleryWriteAccess())) return;
@@ -71,75 +84,59 @@ export function usePhotoCaptureAction({
       }
       await measureCaptureStage("photo.ready", waitForCamera);
       if (timerSeconds > 0) {
-        for (let remaining = timerSeconds; remaining > 0; remaining -= 1) {
-          showToast(`DISPARO EN ${remaining}S`);
-          hapticsService.selection();
-          await new Promise((r) => setTimeout(r, 1000));
-        }
+        await runShutterCountdown(timerSeconds, showToast);
       }
       const qualityCfg =
         PHOTO_QUALITY_CONFIG[photoQuality] || PHOTO_QUALITY_CONFIG.high;
-      triggerShutterBlink();
       const camera = cameraRef.current;
+      if (!camera?.takePictureAsync) {
+        throw new Error("La cámara de foto no está disponible.");
+      }
+      triggerShutterBlink();
       const photo = await measureCaptureStage("photo.sensor", () =>
-        camera.takePictureAsync!({
-          quality: qualityCfg.sensorQuality,
-        }),
+        camera.takePictureAsync!({ quality: qualityCfg.sensorQuality }),
       );
-      if (photo?.uri) {
-        const selected = getFilterById(activeFilterId);
-        const processedUri = await measureCaptureStage("photo.filter", () =>
-          applyDarkFilterToPhoto({
-            photoUri: photo.uri,
-            filterId: activeFilterId,
-            intensity: filterIntensity,
-            faceEffect,
-            showParanormalOverlay,
-            flipHorizontal: photo.flipHorizontal ?? false,
-            photoQuality,
-          }),
-        );
-        await measureCaptureStage("photo.gallery", () =>
-          saveMediaToGallery(processedUri),
-        );
-        if (processedUri !== photo.uri) deleteTempFileQuietly(photo.uri);
-        if (lastPhoto?.uri && lastPhoto.uri !== processedUri)
-          deleteTempFileQuietly(lastPhoto.uri);
-        const faceLabel =
-          faceEffect === "possessed"
-            ? "POSEÍDO"
-            : faceEffect === "smile"
-              ? "SONRISA"
-              : faceEffect === "wraith"
-                ? "ESPECTRO"
-                : null;
-        const captureLabel =
-          activeFilterId === "original"
-            ? (faceLabel ?? selected.name)
-            : faceLabel
-              ? `${selected.name} · ${faceLabel}`
-              : `${selected.name} ${Math.round(filterIntensity * 100)}%`;
-        setLastPhoto({
-          uri: processedUri,
+      if (!photo?.uri) return;
+
+      const selected = getFilterById(activeFilterId);
+      const processedUri = await measureCaptureStage("photo.filter", () =>
+        applyDarkFilterToPhoto({
+          photoUri: photo.uri,
           filterId: activeFilterId,
           intensity: filterIntensity,
+          faceEffect,
+          fallbackFace: photo.liveFace ?? null,
           showParanormalOverlay,
-          filterName: captureLabel,
-        });
-        showToast(
-          activeFilterId === "original"
-            ? faceLabel
-              ? `${faceLabel} FACIAL GUARDADO`
-              : "FOTO ORIGINAL GUARDADA"
-            : faceLabel
-              ? `${selected.name} + ${faceLabel} GUARDADO`
-              : `FILTRO ${selected.name} GUARDADO`,
-        );
+          flipHorizontal: photo.flipHorizontal ?? false,
+          photoQuality,
+        }),
+      );
+      await measureCaptureStage("photo.gallery", () =>
+        saveMediaToGallery(processedUri),
+      );
+      if (processedUri !== photo.uri) deleteTempFileQuietly(photo.uri);
+      if (lastPhoto?.uri && lastPhoto.uri !== processedUri) {
+        deleteTempFileQuietly(lastPhoto.uri);
       }
+      const { captureLabel, toastMessage } = buildPhotoCaptureFeedback({
+        filterId: activeFilterId,
+        filterName: selected.name,
+        filterIntensity,
+        faceEffect,
+      });
+      setLastPhoto({
+        uri: processedUri,
+        filterId: activeFilterId,
+        intensity: filterIntensity,
+        showParanormalOverlay,
+        filterName: captureLabel,
+      });
+      showToast(toastMessage);
     } catch (error) {
       console.error("Error al tomar la foto:", error);
       showToast("ERROR AL CAPTURAR IMAGEN");
     } finally {
+      runtimeRef.current.isBusy = false;
       setIsBusy(false);
     }
   }, [

@@ -1,38 +1,29 @@
-import {
-  Skia,
-  useImage,
-  type SkImage,
-  type SkPaint,
-} from "@shopify/react-native-skia";
-import { useCallback, useEffect, useMemo } from "react";
+import { Skia, type SkPaint } from "@shopify/react-native-skia";
+import { useCallback } from "react";
 import { Platform } from "react-native";
 import type { Frame } from "react-native-vision-camera";
-import {
-  createSynchronizable,
-  scheduleOnRN,
-  type Synchronizable,
-} from "react-native-worklets";
+import { scheduleOnRN, type Synchronizable } from "react-native-worklets";
 
-import { HORROR_ASSETS } from "../../constants/theme";
 import {
+  resolveAdaptiveFaceAlpha,
   smoothFaceLandmarks,
-  type DetectedFaceLandmarks,
-  type FaceEffectMode,
-} from "../../services/face-detection/faceDetectorWorklet";
-import {
-  drawFaceHorrorEffect,
-  type FaceHorrorTextures,
-} from "../../services/face-detection/faceHorrorRenderer";
-import { createHorrorWarpShader } from "../../services/face-detection/faceHorrorShader";
+} from "../../services/face-detection/faceLandmarkSmoother";
+import { drawFaceHorrorEffect } from "../../services/face-detection/faceHorrorRenderer";
+import { drawHorrorWarpedBaseImage } from "../../services/face-detection/faceHorrorShader";
 import {
   drawParanormalOverlay,
   drawPhotoFilter,
 } from "../../services/filterRenderer";
 import type { CameraFacing } from "../../types/camera";
+import type {
+  DetectedFaceLandmarks,
+  FaceEffectMode,
+} from "../../types/faceDetection";
 import type { ResolvedFilter } from "../../types/filters";
 import { getFrameGeometry } from "../../utils/frameGeometry";
 import type { FrameDrawContext, FrameRenderCallback } from "./drawAndroidFrame";
-import type { MlKitLiveFaceSnapshot } from "./useNativeCameraLifecycle";
+import { useFilterWorkletConfig } from "./useFilterWorkletConfig";
+import type { MlKitLiveFaceSnapshot } from "./useLiveMlKitFaceOutput";
 
 const isAndroid = Platform.OS === "android";
 const MLKIT_STALE_FACE_MS = 450;
@@ -47,21 +38,6 @@ export interface UseNativeFilterWorkletParams {
   readonly reportError: (cause: unknown) => void;
 }
 
-interface NativeFilterRenderConfig {
-  readonly activeFilter: ResolvedFilter;
-  readonly facing: CameraFacing;
-  readonly mirrorFront: boolean;
-  readonly showParanormalOverlay: boolean;
-  readonly faceEffect: FaceEffectMode;
-  readonly handprint: SkImage | null;
-  readonly faceTextures: FaceHorrorTextures;
-}
-
-interface SmoothFaceState {
-  readonly face: DetectedFaceLandmarks | null;
-  readonly frameCount: number;
-}
-
 export function useNativeFilterWorklet({
   activeFilter,
   facing,
@@ -71,64 +47,13 @@ export function useNativeFilterWorklet({
   mlKitFaceSync,
   reportError,
 }: UseNativeFilterWorkletParams): FrameRenderCallback {
-  const handprint = useImage(HORROR_ASSETS.ghostHandprint as number);
-  const possessedTex = useImage(HORROR_ASSETS.facePossessed as number);
-  const smileTex = useImage(HORROR_ASSETS.faceSmile as number);
-  const wraithTex = useImage(HORROR_ASSETS.faceWraith as number);
-
-  const renderConfig = useMemo(
-    () =>
-      createSynchronizable<NativeFilterRenderConfig>({
-        activeFilter,
-        facing,
-        mirrorFront,
-        showParanormalOverlay,
-        faceEffect,
-        handprint: null,
-        faceTextures: { possessed: null, smile: null, wraith: null },
-      }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
-  const smoothTracker = useMemo(
-    () =>
-      createSynchronizable<SmoothFaceState>({
-        face: null,
-        frameCount: 0,
-      }),
-    [],
-  );
-
-  useEffect(() => {
-    renderConfig.setBlocking({
-      activeFilter,
-      facing,
-      mirrorFront,
-      showParanormalOverlay,
-      faceEffect,
-      handprint,
-      faceTextures: {
-        possessed: possessedTex,
-        smile: smileTex,
-        wraith: wraithTex,
-      },
-    });
-  }, [
-    renderConfig,
+  const { renderConfig, smoothTracker } = useFilterWorkletConfig({
     activeFilter,
     facing,
     mirrorFront,
     showParanormalOverlay,
     faceEffect,
-    handprint,
-    possessedTex,
-    smileTex,
-    wraithTex,
-  ]);
-
-  useEffect(() => {
-    smoothTracker.setBlocking({ face: null, frameCount: 0 });
-  }, [smoothTracker, faceEffect, facing, mirrorFront]);
+  });
 
   return useCallback(
     (frame: Frame, render: (draw: (ctx: FrameDrawContext) => void) => void) => {
@@ -164,16 +89,10 @@ export function useNativeFilterWorklet({
               live.face !== null &&
               Date.now() - live.updatedAt < MLKIT_STALE_FACE_MS;
             if (isFresh && live.face) {
-              let alpha = 0.48;
-              if (prevSmooth.face) {
-                const delta =
-                  Math.abs(live.face.bounds.x - prevSmooth.face.bounds.x) +
-                  Math.abs(live.face.bounds.y - prevSmooth.face.bounds.y) +
-                  Math.abs(
-                    live.face.bounds.width - prevSmooth.face.bounds.width,
-                  );
-                alpha = delta < 0.02 ? 0.3 : delta > 0.1 ? 0.68 : 0.48;
-              }
+              const alpha = resolveAdaptiveFaceAlpha(
+                prevSmooth.face,
+                live.face,
+              );
               activeFace = smoothFaceLandmarks(
                 prevSmooth.face,
                 live.face,
@@ -212,7 +131,10 @@ export function useNativeFilterWorklet({
                 faceToRender && activeEffect !== "off"
                   ? (paint: SkPaint) => {
                       "worklet";
-                      const warpShader = createHorrorWarpShader(
+                      return drawHorrorWarpedBaseImage(
+                        canvas,
+                        paint,
+                        dstRect,
                         frameTexture,
                         frame.width,
                         frame.height,
@@ -223,15 +145,6 @@ export function useNativeFilterWorklet({
                         activeEffect,
                         currentPhase,
                       );
-                      if (!warpShader) return false;
-                      try {
-                        paint.setShader(warpShader);
-                        canvas.drawRect(dstRect, paint);
-                        return true;
-                      } finally {
-                        paint.setShader(null);
-                        warpShader.dispose();
-                      }
                     }
                   : undefined,
               onAfterBaseImage:
@@ -244,10 +157,7 @@ export function useNativeFilterWorklet({
                         activeEffect,
                         outW,
                         outH,
-                        {
-                          phase: currentPhase,
-                          textures: activeTextures,
-                        },
+                        { phase: currentPhase, textures: activeTextures },
                       );
                     }
                   : undefined,

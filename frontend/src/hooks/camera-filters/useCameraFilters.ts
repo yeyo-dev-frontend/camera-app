@@ -38,15 +38,20 @@ export function useCameraFilters(disabled: boolean): UseCameraFiltersResult {
     null,
   );
   const disabledRef = useRef(disabled);
+  const mountedRef = useRef(true);
+  const collectionRequestIdRef = useRef(0);
 
   useEffect(() => {
     disabledRef.current = disabled;
   }, [disabled]);
 
   useEffect(() => {
-    let mounted = true;
+    mountedRef.current = true;
+    const reqId = ++collectionRequestIdRef.current;
     fetchRemoteFrequencies("all").then((result) => {
-      if (!mounted) return;
+      if (!mountedRef.current || collectionRequestIdRef.current !== reqId) {
+        return;
+      }
       if (result.presets?.length) {
         setAvailableFilters(result.presets);
       }
@@ -55,7 +60,7 @@ export function useCameraFilters(disabled: boolean): UseCameraFiltersResult {
       }
     });
     return () => {
-      mounted = false;
+      mountedRef.current = false;
     };
   }, []);
 
@@ -64,7 +69,11 @@ export function useCameraFilters(disabled: boolean): UseCameraFiltersResult {
       if (disabledRef.current) return;
       hapticsService.selection();
       setFilterCollection(collection);
+      const reqId = ++collectionRequestIdRef.current;
       fetchRemoteFrequencies(collection).then((result) => {
+        if (!mountedRef.current || collectionRequestIdRef.current !== reqId) {
+          return;
+        }
         if (result.presets?.length) {
           setAvailableFilters(result.presets);
           setActiveFilterId((prevId) => {

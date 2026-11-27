@@ -23,8 +23,15 @@ export interface AndroidFrameCameraProps extends Omit<
 function AndroidFrameCameraImpl({
   style,
   onFrame: renderFrame,
+
+  pixelFormat: _pixelFormat,
+  targetResolution: _targetResolution,
+  enablePreviewSizedOutputBuffers: _enablePreviewSizedOutputBuffers,
   ...sessionProps
 }: AndroidFrameCameraProps) {
+  void _pixelFormat;
+  void _targetResolution;
+  void _enablePreviewSizedOutputBuffers;
   const { picture, handleLayout } = useAndroidCameraSession({
     ...sessionProps,
     renderFrame,

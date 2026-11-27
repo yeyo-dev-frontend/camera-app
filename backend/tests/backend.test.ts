@@ -147,3 +147,62 @@ test("OOP services and application classes instantiate independently with isolat
   const customApp = new DarkCameraApplication().getApp();
   assert.ok(customApp);
 });
+
+test("API endpoints reject non-object JSON payloads and invalid activeProfileId cleanly", async () => {
+  const isolatedApp = new DarkCameraApplication().getApp();
+
+  for (const invalidBody of ["null", "[]", '"text"', "42"]) {
+    const putRes = await isolatedApp.request("/api/camera-settings", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: invalidBody,
+    });
+    assert.equal(putRes.status, 400);
+
+    const analyzeRes = await isolatedApp.request("/api/analyze-capture", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: invalidBody,
+    });
+    assert.equal(analyzeRes.status, 400);
+
+    const dossierRes = await isolatedApp.request("/api/evidence-dossier", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: invalidBody,
+    });
+    assert.equal(dossierRes.status, 400);
+  }
+
+  const beforeRes = await isolatedApp.request("/api/camera-settings");
+  const beforePayload = (await beforeRes.json()) as CameraSettingsPayload;
+
+  const badProfileRes = await isolatedApp.request("/api/camera-settings", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ activeProfileId: "perfil_inexistente" }),
+  });
+  assert.equal(badProfileRes.status, 200);
+  const badProfilePayload =
+    (await badProfileRes.json()) as CameraSettingsPayload;
+  assert.equal(
+    badProfilePayload.settings.activeProfileId,
+    beforePayload.settings.activeProfileId,
+  );
+
+  const settingsSvc = new CameraSettingsService();
+  assert.equal(
+    settingsSvc.updateSettingsPayload({ activeProfileId: "perfil_inexistente" })
+      .settings.activeProfileId,
+    "exploracion",
+  );
+  assert.doesNotThrow(() =>
+    settingsSvc.updateSettingsPayload(
+      null as unknown as Record<string, unknown>,
+    ),
+  );
+  const analyzerSvc = new ParanormalAnalyzerService();
+  assert.doesNotThrow(() =>
+    analyzerSvc.analyzeCapture(null as unknown as Record<string, unknown>),
+  );
+});

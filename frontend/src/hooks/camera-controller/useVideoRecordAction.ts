@@ -62,11 +62,13 @@ export function useVideoRecordAction({
     if (runtimeRef.current.isRecording) {
       if (finishFinalization.current) return;
       finishFinalization.current = startCaptureTimer("video.finalize");
+      runtimeRef.current.isBusy = true;
       setIsBusy(true);
       hapticsService.lightImpact();
       cameraRef.current.stopRecording?.();
       return;
     }
+    runtimeRef.current.isBusy = true;
     try {
       setIsBusy(true);
       if (videoEffect === "night") {
@@ -96,14 +98,20 @@ export function useVideoRecordAction({
         modeRef.current = CAMERA_MODES.VIDEO;
       }
       await measureCaptureStage("video.ready", waitForCamera);
-      if (!cameraRef.current.recordAsync) {
+      if (!cameraRef.current?.recordAsync) {
         throw new Error("La cámara de vídeo no está disponible.");
       }
+      const recordPromise = cameraRef.current.recordAsync();
+      runtimeRef.current.isRecording = true;
+      runtimeRef.current.isBusy = false;
       setIsRecording(true);
       setIsBusy(false);
-      const video = await cameraRef.current.recordAsync();
-      finishFinalization.current?.();
+      const video = await recordPromise;
+      const doneFinalize = finishFinalization.current;
       finishFinalization.current = null;
+      doneFinalize?.();
+      runtimeRef.current.isBusy = true;
+      runtimeRef.current.isRecording = false;
       setIsBusy(true);
       setIsRecording(false);
       if (video?.uri) {
@@ -134,8 +142,11 @@ export function useVideoRecordAction({
       console.error("Error al grabar el video:", error);
       showToast("ERROR AL GRABAR VIDEO");
     } finally {
-      finishFinalization.current?.();
+      const doneFinalize = finishFinalization.current;
       finishFinalization.current = null;
+      doneFinalize?.();
+      runtimeRef.current.isRecording = false;
+      runtimeRef.current.isBusy = false;
       setIsRecording(false);
       setIsBusy(false);
     }

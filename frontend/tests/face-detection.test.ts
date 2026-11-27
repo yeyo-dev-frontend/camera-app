@@ -1,7 +1,5 @@
 import type { SkCanvas, SkImage, SkShader } from "@shopify/react-native-skia";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import test from "node:test";
 
 import {
@@ -10,44 +8,19 @@ import {
   smoothFaceLandmarks,
   type DetectedFaceLandmarks,
   type FaceEffectMode,
+  type FaceEffectRenderOptions,
+  type FaceHorrorTextures,
   type MlKitFaceLike,
 } from "../src/services/face-detection/faceDetectorWorklet.ts";
-import type {
-  FaceEffectRenderOptions,
-  FaceHorrorTextures,
-} from "../src/services/face-detection/faceHorrorRenderer.ts";
 import type { FrameGeometry } from "../src/types/filters.ts";
+import {
+  hydrateWorkletExport,
+  loadAssetSkImage,
+  loadSkiaModule,
+  Skia,
+} from "./helpers/skiaTestLoader.ts";
 
-const require = createRequire(import.meta.url);
-const CanvasKit = await require("canvaskit-wasm")();
-const {
-  JsiSkApi,
-} = require("@shopify/react-native-skia/lib/commonjs/skia/web/JsiSkia");
-const types = require("@shopify/react-native-skia/lib/commonjs/skia/types");
-const Skia = JsiSkApi(CanvasKit);
-
-function loadSkiaModule<T>(relativePath: string): T {
-  const { code } = require("@babel/core").transformSync(
-    readFileSync(new URL(relativePath, import.meta.url), "utf8"),
-    {
-      filename: relativePath,
-      configFile: false,
-      babelrc: false,
-      plugins: [
-        "@babel/plugin-transform-typescript",
-        "@babel/plugin-transform-modules-commonjs",
-      ],
-    },
-  );
-  const exportsObj: Record<string, unknown> = {};
-  new Function("require", "exports", code)(
-    () => ({ ...types, Skia }),
-    exportsObj,
-  );
-  return exportsObj as T;
-}
-
-const { drawFaceHorrorEffect } = loadSkiaModule<{
+const { exports: rendererModule } = loadSkiaModule<{
   drawFaceHorrorEffect: (
     canvas: SkCanvas,
     face: DetectedFaceLandmarks | null | undefined,
@@ -56,9 +29,14 @@ const { drawFaceHorrorEffect } = loadSkiaModule<{
     outH: number,
     options?: FaceEffectRenderOptions,
   ) => void;
-}>("../src/services/face-detection/faceHorrorRenderer.ts");
+}>(
+  new URL(
+    "../src/services/face-detection/faceHorrorRenderer.ts",
+    import.meta.url,
+  ),
+);
 
-const { createHorrorWarpShader, getHorrorFaceWarpEffect } = loadSkiaModule<{
+const { exports: shaderModule } = loadSkiaModule<{
   getHorrorFaceWarpEffect: () => unknown;
   createHorrorWarpShader: (
     skImage: SkImage,
@@ -71,16 +49,15 @@ const { createHorrorWarpShader, getHorrorFaceWarpEffect } = loadSkiaModule<{
     mode: FaceEffectMode,
     phase: number,
   ) => SkShader | null;
-}>("../src/services/face-detection/faceHorrorShader.ts");
+}>(
+  new URL(
+    "../src/services/face-detection/faceHorrorShader.ts",
+    import.meta.url,
+  ),
+);
 
-function loadAssetSkImage(assetRelativePath: string): SkImage {
-  const buf = readFileSync(new URL(assetRelativePath, import.meta.url));
-  const data = Skia.Data.fromBytes(new Uint8Array(buf));
-  const img = Skia.Image.MakeImageFromEncoded(data);
-  data.dispose();
-  assert.ok(img, `Failed to decode ${assetRelativePath}`);
-  return img;
-}
+const { drawFaceHorrorEffect } = rendererModule;
+const { createHorrorWarpShader, getHorrorFaceWarpEffect } = shaderModule;
 
 function createSampleMlKitFace(): MlKitFaceLike {
   return {
@@ -207,12 +184,17 @@ test("SkSL horror warp shader compiles and composites SFX face textures across a
   assert.ok(face);
 
   const textures: FaceHorrorTextures = {
-    possessed: loadAssetSkImage("../assets/horror-face-possessed.png"),
-    smile: loadAssetSkImage("../assets/horror-face-smile.png"),
-    wraith: loadAssetSkImage("../assets/horror-face-wraith.png"),
+    possessed: loadAssetSkImage(
+      new URL("../assets/horror-face-possessed.png", import.meta.url),
+    ),
+    smile: loadAssetSkImage(
+      new URL("../assets/horror-face-smile.png", import.meta.url),
+    ),
+    wraith: loadAssetSkImage(
+      new URL("../assets/horror-face-wraith.png", import.meta.url),
+    ),
   };
 
-  // Base warm portrait fixture image
   const srcSurface = Skia.Surface.Make(width, height);
   const sc = srcSurface.getCanvas();
   const sp = Skia.Paint();
@@ -282,4 +264,51 @@ test("SkSL horror warp shader compiles and composites SFX face textures across a
   textures.possessed?.dispose();
   textures.smile?.dispose();
   textures.wraith?.dispose();
+});
+
+test("worklet-compiled drawFaceHorrorEffect runs without ReferenceError in isolated runtime (with and without contours)", () => {
+  const { exports: workletMod, localModules } = loadSkiaModule<{
+    drawFaceHorrorEffect: (
+      canvas: SkCanvas,
+      face: DetectedFaceLandmarks | null | undefined,
+      mode: FaceEffectMode,
+      outW: number,
+      outH: number,
+      options?: FaceEffectRenderOptions,
+    ) => void;
+  }>(
+    new URL(
+      "../src/services/face-detection/faceHorrorRenderer.ts",
+      import.meta.url,
+    ),
+    { worklet: true },
+  );
+
+  const workletDraw = hydrateWorkletExport(
+    workletMod.drawFaceHorrorEffect,
+    localModules,
+  );
+
+  const fullFace = normalizeMlKitFace(createSampleMlKitFace());
+  assert.ok(fullFace);
+  const landmarksOnlyFace: DetectedFaceLandmarks = {
+    ...fullFace,
+    faceContour: undefined,
+    leftEyeContour: undefined,
+    rightEyeContour: undefined,
+    mouthInnerContour: undefined,
+    mouth: { ...fullFace.mouth, openness: 0.7 },
+  };
+
+  for (const face of [fullFace, landmarksOnlyFace]) {
+    for (const mode of ["possessed", "smile", "wraith"] as const) {
+      const surface = Skia.Surface.Make(160, 220);
+      try {
+        workletDraw(surface.getCanvas(), face, mode, 160, 220, { phase: 0.25 });
+        workletDraw(surface.getCanvas(), face, mode, 160, 220);
+      } finally {
+        surface.dispose();
+      }
+    }
+  }
 });

@@ -38,10 +38,9 @@ export function registerRemoteFilters(
     if (!nextMap.has(preset.id)) {
       nextMap.set(preset.id, preset);
     }
-  }
-  FILTERS_BY_ID.clear();
-  for (const [id, preset] of nextMap.entries()) {
-    FILTERS_BY_ID.set(id, preset);
+    if (!FILTERS_BY_ID.has(preset.id)) {
+      FILTERS_BY_ID.set(preset.id, preset);
+    }
   }
   combinedFilters = Array.from(nextMap.values());
   return combinedFilters;

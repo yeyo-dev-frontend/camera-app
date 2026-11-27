@@ -1,14 +1,9 @@
 import { LinearGradient } from "expo-linear-gradient";
-import React, { useCallback, useState } from "react";
-import { Modal, ScrollView, Share } from "react-native";
+import React from "react";
+import { Modal, ScrollView } from "react-native";
 
 import { GLOW_SHADOWS } from "../../../constants/shadows";
-import {
-  analyzeCaptureWithBackend,
-  requestEvidenceDossier,
-} from "../../../services/api/paranormalApiService";
-import { hapticsService } from "../../../services/haptics/hapticsService";
-import type { ParanormalReport } from "../../../types/paranormal";
+import { useCaptureSpectralScan } from "../../../hooks/paranormal-scan/useCaptureSpectralScan";
 import { Box, Img, PressArea } from "../../atoms";
 import { ParanormalScannerCard } from "../../molecules/paranormal-report/ParanormalScannerCard";
 import { ModalHeaderBar } from "../../molecules/settings-controls/ModalHeaderBar";
@@ -23,11 +18,6 @@ export interface PhotoPreviewModalProps {
   readonly onClose: () => void;
 }
 
-interface ScanState {
-  readonly uri: string | null;
-  readonly report: ParanormalReport | null;
-}
-
 function PhotoPreviewModalImpl({
   photoUri,
   filterId = "abismo",
@@ -37,64 +27,13 @@ function PhotoPreviewModalImpl({
   visible,
   onClose,
 }: PhotoPreviewModalProps) {
-  const [scanState, setScanState] = useState<ScanState>({
-    uri: null,
-    report: null,
+  const { report, loading, handleScan, handleShare } = useCaptureSpectralScan({
+    photoUri,
+    filterId,
+    filterName,
+    intensity,
+    showParanormalOverlay,
   });
-  const [loadingUri, setLoadingUri] = useState<string | null>(null);
-
-  const report = scanState.uri === photoUri ? scanState.report : null;
-  const loading = Boolean(photoUri && loadingUri === photoUri);
-
-  const handleScan = useCallback(async () => {
-    if (!photoUri || loading) return;
-    hapticsService.mediumImpact();
-    setLoadingUri(photoUri);
-    try {
-      const result = await analyzeCaptureWithBackend({
-        photoUri,
-        filterId,
-        filterName,
-        intensity,
-        showParanormalOverlay,
-      });
-      setScanState({ uri: photoUri, report: result });
-    } finally {
-      setLoadingUri(null);
-    }
-  }, [
-    photoUri,
-    filterId,
-    filterName,
-    intensity,
-    showParanormalOverlay,
-    loading,
-  ]);
-
-  const handleShare = useCallback(async () => {
-    if (!photoUri || !report) return;
-    hapticsService.selection();
-    try {
-      const summaryText = await requestEvidenceDossier({
-        photoUri,
-        filterId,
-        filterName,
-        intensity,
-        showParanormalOverlay,
-        report,
-      });
-      await Share.share({
-        message: summaryText,
-      });
-    } catch {}
-  }, [
-    photoUri,
-    filterId,
-    filterName,
-    intensity,
-    showParanormalOverlay,
-    report,
-  ]);
 
   if (!visible || !photoUri) return null;
 

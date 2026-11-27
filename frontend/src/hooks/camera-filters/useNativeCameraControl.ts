@@ -1,8 +1,9 @@
-import { useEffect, useImperativeHandle, useRef, type RefObject } from "react";
+import { useImperativeHandle, type RefObject } from "react";
 import type {
   CameraPhotoOutput,
   FocusOptions,
 } from "react-native-vision-camera";
+import type { Synchronizable } from "react-native-worklets";
 
 import type {
   CameraControllerHandle,
@@ -10,11 +11,11 @@ import type {
   FlashMode,
   FocusViewPoint,
 } from "../../types/camera";
-import {
-  resolveNativeExposureBias,
-  resolveNativeZoom,
-} from "../../utils/cameraHardwareControls";
+import { useNativeHardwareSync } from "../camera-hardware/useNativeHardwareSync";
 import type { NativeSessionHandle } from "./useAndroidCameraSession";
+import type { MlKitLiveFaceSnapshot } from "./useLiveMlKitFaceOutput";
+
+const LIVE_FACE_FALLBACK_MAX_AGE_MS = 750;
 
 export interface UseNativeCameraControlParams {
   readonly cameraRef: RefObject<CameraControllerHandle | null>;
@@ -32,6 +33,7 @@ export interface UseNativeCameraControlParams {
   readonly facing: CameraFacing;
   readonly mirrorFront: boolean;
   readonly photoOutput: CameraPhotoOutput;
+  readonly mlKitFaceSync?: Synchronizable<MlKitLiveFaceSnapshot>;
 }
 
 export function useNativeCameraControl({
@@ -50,50 +52,33 @@ export function useNativeCameraControl({
   facing,
   mirrorFront,
   photoOutput,
+  mlKitFaceSync,
 }: UseNativeCameraControlParams): void {
-  const torchRequested = useRef(false);
-
-  useEffect(() => {
-    if (!started) torchRequested.current = false;
-  }, [started]);
-
-  useEffect(() => {
-    const ctrl = session.current?.controller;
-    if (!started || !isActive || error || !hasTorch || !ctrl) return;
-    if (!enableTorch && !torchRequested.current) return;
-    torchRequested.current = enableTorch;
-    ctrl.setTorchMode(enableTorch ? "on" : "off").catch(() => {});
-  }, [session, started, isActive, error, hasTorch, enableTorch]);
-
-  useEffect(() => {
-    const ctrl = session.current?.controller;
-    if (!started || !isActive || error || !ctrl) return;
-    const targetZoom = resolveNativeZoom(zoom, {
-      minZoom: ctrl.minZoom,
-      maxZoom: ctrl.maxZoom,
-    });
-    ctrl.setZoom(targetZoom).catch(() => {});
-  }, [session, started, isActive, error, zoom]);
-
-  useEffect(() => {
-    const ctrl = session.current?.controller;
-    if (!started || !isActive || error || !ctrl) return;
-    const targetEv = resolveNativeExposureBias(exposureBias, {
-      supportsExposureBias: ctrl.device?.supportsExposureBias,
-      minExposureBias: ctrl.device?.minExposureBias,
-      maxExposureBias: ctrl.device?.maxExposureBias,
-    });
-    if (targetEv !== null) {
-      ctrl.setExposureBias(targetEv).catch(() => {});
-    }
-  }, [session, started, isActive, error, exposureBias]);
+  useNativeHardwareSync({
+    holderRef: session,
+    started,
+    isActive,
+    hasError: Boolean(error),
+    hasTorch,
+    enableTorch,
+    skipInitialTorchOff: true,
+    zoom,
+    exposureBias,
+  });
 
   useImperativeHandle(
     cameraRef,
     () => ({
       async takePictureAsync() {
-        if (!ready.current || !isActive)
+        if (!ready.current || !isActive) {
           throw new Error("La cámara todavía no está lista.");
+        }
+        const liveSnapshot = mlKitFaceSync?.getBlocking();
+        const liveFace =
+          liveSnapshot?.face &&
+          Date.now() - liveSnapshot.updatedAt < LIVE_FACE_FALLBACK_MAX_AGE_MS
+            ? liveSnapshot.face
+            : null;
         const photo = await photoOutput.capturePhotoToFile(
           { flashMode: hasFlash ? flash : "off" },
           {},
@@ -101,11 +86,16 @@ export function useNativeCameraControl({
         const uri = photo.filePath.startsWith("file://")
           ? photo.filePath
           : `file://${photo.filePath}`;
-        return { uri, flipHorizontal: facing === "front" && !mirrorFront };
+        return {
+          uri,
+          flipHorizontal: facing === "front" && !mirrorFront,
+          liveFace,
+        };
       },
       async focusAtPoint(viewPoint: FocusViewPoint) {
-        if (!ready.current || !isActive || !session.current?.focusTo)
+        if (!ready.current || !isActive || !session.current?.focusTo) {
           return false;
+        }
         const opts: FocusOptions = {
           responsiveness: "snappy",
           adaptiveness: "continuous",
@@ -123,6 +113,7 @@ export function useNativeCameraControl({
       ready,
       session,
       photoOutput,
+      mlKitFaceSync,
       flash,
       hasFlash,
       facing,
