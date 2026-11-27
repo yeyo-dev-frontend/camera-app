@@ -52,6 +52,7 @@ export function usePhotoCaptureAction({
       isBusy,
       activeFilterId = "abismo",
       filterIntensity = 1,
+      faceEffect = "off",
       showParanormalOverlay = true,
       timerSeconds = 0,
       photoQuality = "high",
@@ -92,6 +93,7 @@ export function usePhotoCaptureAction({
             photoUri: photo.uri,
             filterId: activeFilterId,
             intensity: filterIntensity,
+            faceEffect,
             showParanormalOverlay,
             flipHorizontal: photo.flipHorizontal ?? false,
             photoQuality,
@@ -103,20 +105,35 @@ export function usePhotoCaptureAction({
         if (processedUri !== photo.uri) deleteTempFileQuietly(photo.uri);
         if (lastPhoto?.uri && lastPhoto.uri !== processedUri)
           deleteTempFileQuietly(lastPhoto.uri);
+        const faceLabel =
+          faceEffect === "possessed"
+            ? "POSEÍDO"
+            : faceEffect === "smile"
+              ? "SONRISA"
+              : faceEffect === "wraith"
+                ? "ESPECTRO"
+                : null;
+        const captureLabel =
+          activeFilterId === "original"
+            ? (faceLabel ?? selected.name)
+            : faceLabel
+              ? `${selected.name} · ${faceLabel}`
+              : `${selected.name} ${Math.round(filterIntensity * 100)}%`;
         setLastPhoto({
           uri: processedUri,
           filterId: activeFilterId,
           intensity: filterIntensity,
           showParanormalOverlay,
-          filterName:
-            activeFilterId === "original"
-              ? selected.name
-              : `${selected.name} ${Math.round(filterIntensity * 100)}%`,
+          filterName: captureLabel,
         });
         showToast(
           activeFilterId === "original"
-            ? "FOTO ORIGINAL GUARDADA"
-            : `FILTRO ${selected.name} GUARDADO`,
+            ? faceLabel
+              ? `${faceLabel} FACIAL GUARDADO`
+              : "FOTO ORIGINAL GUARDADA"
+            : faceLabel
+              ? `${selected.name} + ${faceLabel} GUARDADO`
+              : `FILTRO ${selected.name} GUARDADO`,
         );
       }
     } catch (error) {

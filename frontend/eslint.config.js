@@ -18,6 +18,7 @@ module.exports = defineConfig([
       "src/constants/theme.ts",
       "src/components/organisms/viewfinder/FilterCamera.tsx",
       "src/components/organisms/viewfinder/VideoCamera.tsx",
+      "src/services/face-detection/mlKitFaceDetector.ts",
       "tests/**/*.ts",
     ],
     rules: {

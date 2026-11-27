@@ -34,7 +34,7 @@ function TapeReadoutImpl({ isRecording, muted, active }: TapeReadoutProps) {
 
   return (
     <Box pointerEvents="none" className="absolute inset-0 m-[22px]">
-      <Box className="flex-row justify-between items-center gap-[6px]">
+      <Box>
         <Paragraph
           style={MONO_FONT_STYLE}
           className={`text-[13px] leading-[21px] ${isRecording ? "text-[#ff5364]" : "text-[#e8eed8]"}`}
@@ -43,24 +43,24 @@ function TapeReadoutImpl({ isRecording, muted, active }: TapeReadoutProps) {
         </Paragraph>
         <Paragraph
           style={MONO_FONT_STYLE}
-          className={`text-[#e8eed8] text-[13px] leading-[21px] ${blinkClass}`}
+          className="text-[#e8eed8] text-[13px] leading-[21px]"
+        >
+          TC {formatTapeTimecode(elapsed)}{" "}
+          <Paragraph
+            style={MONO_FONT_STYLE}
+            className="text-[#dce6cc] text-[9px] leading-[15px]"
+          >
+            CS
+          </Paragraph>
+        </Paragraph>
+      </Box>
+      <Box className="self-end items-end mt-3">
+        <Paragraph
+          style={MONO_FONT_STYLE}
+          className={`text-[#e8eed8] text-[12px] leading-[18px] mb-1 ${blinkClass}`}
         >
           [▮▮ ] HI8
         </Paragraph>
-      </Box>
-      <Paragraph
-        style={MONO_FONT_STYLE}
-        className="text-[#e8eed8] text-[13px] leading-[21px]"
-      >
-        TC {formatTapeTimecode(elapsed)}{" "}
-        <Paragraph
-          style={MONO_FONT_STYLE}
-          className="text-[#dce6cc] text-[9px] leading-[15px]"
-        >
-          CS
-        </Paragraph>
-      </Paragraph>
-      <Box className="self-end mt-3">
         <Paragraph
           style={MONO_FONT_STYLE}
           className="text-[#dce6cc] text-[9px] leading-[15px]"

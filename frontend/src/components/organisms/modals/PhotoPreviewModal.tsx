@@ -1,6 +1,6 @@
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useCallback, useState } from "react";
-import { Modal, Share } from "react-native";
+import { Modal, ScrollView, Share } from "react-native";
 
 import { GLOW_SHADOWS } from "../../../constants/shadows";
 import {
@@ -111,7 +111,7 @@ function PhotoPreviewModalImpl({
       >
         <PressArea
           style={GLOW_SHADOWS.modal}
-          className="w-full max-w-[370px] rounded-[4px] border border-crimson-500/75 bg-obsidian-900 overflow-hidden"
+          className="w-full max-w-[370px] max-h-[90%] rounded-[4px] border border-crimson-500/75 bg-obsidian-900 overflow-hidden"
           onPress={() => {}}
         >
           <LinearGradient
@@ -125,20 +125,22 @@ function PhotoPreviewModalImpl({
             />
           </LinearGradient>
 
-          <Box className="w-full aspect-[3/4] bg-black">
-            <Img
-              source={{ uri: photoUri }}
-              className="w-full h-full"
-              resizeMode="contain"
-            />
-          </Box>
+          <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
+            <Box className="w-full aspect-[3/4] max-h-[420px] bg-black">
+              <Img
+                source={{ uri: photoUri }}
+                className="w-full h-full"
+                resizeMode="contain"
+              />
+            </Box>
 
-          <ParanormalScannerCard
-            report={report}
-            loading={loading}
-            onScan={handleScan}
-            onShare={handleShare}
-          />
+            <ParanormalScannerCard
+              report={report}
+              loading={loading}
+              onScan={handleScan}
+              onShare={handleShare}
+            />
+          </ScrollView>
         </PressArea>
       </PressArea>
     </Modal>

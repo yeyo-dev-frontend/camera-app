@@ -7,6 +7,7 @@ import { useNativeFilterWorklet } from "../../../hooks/camera-filters/useNativeF
 import type {
   CameraControllerHandle,
   CameraFacing,
+  FaceEffectMode,
   FlashMode,
 } from "../../../types/camera";
 import type { ResolvedFilter } from "../../../types/filters";
@@ -30,6 +31,7 @@ export interface NativeFilterCameraProps {
   readonly enableTorch: boolean;
   readonly zoom: number;
   readonly exposureBias: number;
+  readonly faceEffect?: FaceEffectMode;
   readonly mirrorFront: boolean;
   readonly activeFilter: ResolvedFilter;
   readonly showParanormalOverlay: boolean;
@@ -44,6 +46,7 @@ function NativeFilterCameraImpl({
   enableTorch,
   zoom,
   exposureBias,
+  faceEffect = "off",
   mirrorFront,
   activeFilter,
   showParanormalOverlay,
@@ -55,6 +58,7 @@ function NativeFilterCameraImpl({
     attempt,
     error,
     outputs,
+    mlKitFaceSync,
     reportError,
     handleStarted,
     handleStopped,
@@ -66,6 +70,7 @@ function NativeFilterCameraImpl({
     enableTorch,
     zoom,
     exposureBias,
+    faceEffect,
     mirrorFront,
     isActive,
     onReadyChange,
@@ -76,6 +81,8 @@ function NativeFilterCameraImpl({
     facing,
     mirrorFront,
     showParanormalOverlay,
+    faceEffect,
+    mlKitFaceSync,
     reportError,
   });
 

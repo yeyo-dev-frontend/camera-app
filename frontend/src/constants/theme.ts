@@ -2,7 +2,6 @@ import type { ImageSourcePropType } from "react-native";
 
 import type {
   CameraMode,
-  FlashMode,
   PhotoQuality,
   PhotoQualityConfigItem,
   SceneProfile,
@@ -16,6 +15,9 @@ export interface HorrorAssetsMap {
   readonly topBanner: ImageSourcePropType;
   readonly bottomBanner: ImageSourcePropType;
   readonly ghostHandprint: ImageSourcePropType;
+  readonly facePossessed: ImageSourcePropType;
+  readonly faceSmile: ImageSourcePropType;
+  readonly faceWraith: ImageSourcePropType;
 }
 
 export const HORROR_ASSETS: HorrorAssetsMap = {
@@ -23,6 +25,9 @@ export const HORROR_ASSETS: HorrorAssetsMap = {
   topBanner: require("../../assets/horror-top.png"),
   bottomBanner: require("../../assets/horror-bottom.png"),
   ghostHandprint: require("../../assets/horror-handprint.png"),
+  facePossessed: require("../../assets/horror-face-possessed.png"),
+  faceSmile: require("../../assets/horror-face-smile.png"),
+  faceWraith: require("../../assets/horror-face-wraith.png"),
 };
 
 export const CAMERA_MODES: {
@@ -32,12 +37,6 @@ export const CAMERA_MODES: {
   PICTURE: "picture",
   VIDEO: "video",
 };
-
-export const FLASH_OPTIONS: readonly SegmentedOption<FlashMode>[] = [
-  { key: "off", label: "OFF" },
-  { key: "on", label: "ON" },
-  { key: "auto", label: "AUTO" },
-];
 
 export const TIMER_OPTIONS: readonly SegmentedOption<TimerSeconds>[] = [
   { key: 0, label: "OFF" },
@@ -49,21 +48,6 @@ export const PHOTO_QUALITY_OPTIONS: readonly SegmentedOption<PhotoQuality>[] = [
   { key: "standard", label: "ESTÁNDAR" },
   { key: "high", label: "ALTA" },
   { key: "max", label: "MÁXIMA" },
-];
-
-export const ZOOM_OPTIONS: readonly SegmentedOption<number>[] = [
-  { key: 1, label: "1X" },
-  { key: 2, label: "2X" },
-  { key: 3, label: "3X" },
-  { key: 5, label: "5X" },
-];
-
-export const EXPOSURE_OPTIONS: readonly SegmentedOption<number>[] = [
-  { key: -2, label: "-2" },
-  { key: -1, label: "-1" },
-  { key: 0, label: "0" },
-  { key: 1, label: "+1" },
-  { key: 2, label: "+2" },
 ];
 
 export const FILTER_COLLECTION_OPTIONS: readonly SegmentedOption<FilterCollectionKey>[] =

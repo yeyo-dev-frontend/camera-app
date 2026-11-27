@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { syncCameraSettings } from "../../services/api/paranormalApiService";
+import { isMlKitFaceDetectorAvailable } from "../../services/face-detection/mlKitFaceDetector";
 import { hapticsService } from "../../services/haptics/hapticsService";
 import type {
   CameraControllerActions,
@@ -8,6 +9,7 @@ import type {
   CameraControllerHandle,
   CameraControllerResult,
   CameraRuntimeSnapshot,
+  FaceEffectMode,
 } from "../../types/camera";
 import { useCameraFilters } from "../camera-filters/useCameraFilters";
 import { useDarkToast } from "../toast/useDarkToast";
@@ -58,6 +60,7 @@ export function useCameraController(): CameraControllerResult {
       mode: s.mode,
       activeFilterId,
       filterIntensity,
+      faceEffect: s.faceEffect,
       showParanormalOverlay: s.showParanormalOverlay,
       timerSeconds: s.timerSeconds,
       photoQuality: s.photoQuality,
@@ -70,6 +73,7 @@ export function useCameraController(): CameraControllerResult {
     s.mode,
     activeFilterId,
     filterIntensity,
+    s.faceEffect,
     s.showParanormalOverlay,
     s.timerSeconds,
     s.photoQuality,
@@ -134,6 +138,17 @@ export function useCameraController(): CameraControllerResult {
     showToast,
   });
 
+  const selectFaceEffect = useCallback(
+    (value: FaceEffectMode) => {
+      if (value !== "off" && !isMlKitFaceDetectorAvailable()) {
+        showToast("ACTUALIZA EL APK PARA RASTREO FACIAL ML KIT");
+        return;
+      }
+      setters.setFaceEffect(value);
+    },
+    [setters, showToast],
+  );
+
   const animations = useMemo<CameraControllerAnimations>(
     () => ({ shutterFlashAnim, recordPulseAnim, toastAnim }),
     [shutterFlashAnim, recordPulseAnim, toastAnim],
@@ -141,6 +156,7 @@ export function useCameraController(): CameraControllerResult {
   const actions = useMemo<CameraControllerActions>(
     () => ({
       ...setters,
+      setFaceEffect: selectFaceEffect,
       applySceneProfile,
       onCameraReadyChange,
       selectFilter,
@@ -151,6 +167,7 @@ export function useCameraController(): CameraControllerResult {
     }),
     [
       setters,
+      selectFaceEffect,
       applySceneProfile,
       onCameraReadyChange,
       selectFilter,

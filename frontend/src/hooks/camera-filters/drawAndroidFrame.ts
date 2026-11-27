@@ -58,7 +58,10 @@ export function drawAndroidFrame(
         (layout.height - h * scale) / 2,
       );
       canvas.scale(scale, scale);
-      draw({ canvas, frameTexture: image });
+      draw({
+        canvas,
+        frameTexture: image,
+      });
       const next = recorder.finishRecordingAsPicture();
       pending.setBlocking(true);
       scheduleOnRN(present, next);

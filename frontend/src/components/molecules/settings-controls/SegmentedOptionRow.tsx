@@ -38,7 +38,9 @@ function SegmentedOptionRowImpl<T extends string | number>({
               }`}
             >
               <Paragraph
-                className={`text-xs font-bold tracking-[1.2px] ${
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                className={`text-[10px] font-bold tracking-[0.8px] px-1 ${
                   active ? "text-bone-100" : "text-[#6e717a]"
                 }`}
               >

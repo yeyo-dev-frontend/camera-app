@@ -109,3 +109,21 @@ export function formatExposureLabel(ev: number): string {
   const prefix = safe > 0 ? "+" : "";
   return `${prefix}${safe.toFixed(1)} EV`;
 }
+
+export interface BrightnessPresetOption {
+  readonly value: number;
+  readonly label: string;
+}
+
+export const BRIGHTNESS_PRESET_OPTIONS: readonly BrightnessPresetOption[] = [
+  { value: -1.5, label: "OSCURO" },
+  { value: 0, label: "NORMAL" },
+  { value: 1.5, label: "CLARO" },
+];
+
+export function formatBrightnessLabel(ev: number): string {
+  const safe = clampExposureBias(ev);
+  if (safe <= -0.3) return "OSCURO";
+  if (safe >= 0.3) return "CLARO";
+  return "NORMAL";
+}

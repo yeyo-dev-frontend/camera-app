@@ -26,6 +26,8 @@ export function drawPhotoFilter({
   outH,
   filter,
   source = null,
+  renderBaseImage,
+  onAfterBaseImage,
 }: DrawPhotoFilterParams): void {
   "worklet";
   const drawImg = (rect: SkRect, paint: SkPaint): void => {
@@ -65,8 +67,16 @@ export function drawPhotoFilter({
     ? null
     : Skia.ColorFilter.MakeMatrix(filter.colorMatrix);
   if (baseCf) paint.setColorFilter(baseCf);
-  drawImg(dstRect, paint);
+  const customBaseDrawn = renderBaseImage ? renderBaseImage(paint) : false;
+  if (!customBaseDrawn) {
+    drawImg(dstRect, paint);
+  }
+  paint.setShader(null);
+  paint.setColorFilter(null);
   baseCf?.dispose();
+  if (onAfterBaseImage) {
+    onAfterBaseImage();
+  }
   if (passthrough) {
     paint.dispose();
     return;

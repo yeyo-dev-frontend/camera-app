@@ -4,6 +4,7 @@ import { useTapToFocus } from "../../../hooks/camera-focus/useTapToFocus";
 import type {
   CameraControllerHandle,
   CameraFacing,
+  FaceEffectMode,
   FlashMode,
   VideoEffect,
 } from "../../../types/camera";
@@ -25,7 +26,8 @@ export interface ViewfinderFeedProps {
   readonly flash: FlashMode;
   readonly enableTorch: boolean;
   readonly zoom: number;
-  readonly exposureBias: boolean | number;
+  readonly exposureBias: number;
+  readonly faceEffect?: FaceEffectMode;
   readonly mirrorFront: boolean;
   readonly activeFilter: ResolvedFilter;
   readonly showParanormalOverlay: boolean;
@@ -44,10 +46,10 @@ function ViewfinderFeedImpl(props: ViewfinderFeedProps) {
     flash,
     enableTorch,
     zoom,
+    exposureBias,
+    faceEffect = "off",
     mirrorFront,
   } = props;
-  const exposureBias =
-    typeof props.exposureBias === "number" ? props.exposureBias : 0;
   const {
     activeFilter,
     showParanormalOverlay,
@@ -87,6 +89,7 @@ function ViewfinderFeedImpl(props: ViewfinderFeedProps) {
           key={facing}
           {...shared}
           enableTorch={enableTorch}
+          faceEffect={faceEffect}
           activeFilter={activeFilter}
           showParanormalOverlay={showParanormalOverlay}
           isActive={active}

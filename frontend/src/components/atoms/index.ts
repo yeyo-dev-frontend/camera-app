@@ -9,6 +9,8 @@ export { IconGear, type IconGearProps } from "./IconGear";
 export { IconFlipArrows, type IconFlipArrowsProps } from "./IconFlipArrows";
 export { IconPhoto, type IconPhotoProps } from "./IconPhoto";
 export { IconVideo, type IconVideoProps } from "./IconVideo";
+export { IconFaceScan, type IconFaceScanProps } from "./IconFaceScan";
+export { IconBrightness, type IconBrightnessProps } from "./IconBrightness";
 export { ArcaneSigilSvg, type ArcaneSigilSvgProps } from "./ArcaneSigilSvg";
 export { GothicCrossSvg, type GothicCrossSvgProps } from "./GothicCrossSvg";
 export { BloodDripsSvg, type BloodDripsSvgProps } from "./BloodDripsSvg";

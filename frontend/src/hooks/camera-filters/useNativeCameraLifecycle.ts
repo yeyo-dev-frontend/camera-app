@@ -1,17 +1,36 @@
-import { useCallback, useMemo, useRef, useState, type RefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import {
   useCameraDevice,
   usePhotoOutput,
   type CameraOutput,
 } from "react-native-vision-camera";
+import {
+  createSynchronizable,
+  type Synchronizable,
+} from "react-native-worklets";
 
+import type { DetectedFaceLandmarks } from "../../services/face-detection/faceDetectorWorklet";
+import { createLiveMlKitFaceOutput } from "../../services/face-detection/mlKitFaceDetector";
 import type {
   CameraControllerHandle,
   CameraFacing,
+  FaceEffectMode,
   FlashMode,
 } from "../../types/camera";
 import type { NativeSessionHandle } from "./useAndroidCameraSession";
 import { useNativeCameraControl } from "./useNativeCameraControl";
+
+export interface MlKitLiveFaceSnapshot {
+  readonly face: DetectedFaceLandmarks | null;
+  readonly updatedAt: number;
+}
 
 export interface UseNativeCameraLifecycleProps {
   readonly cameraRef: RefObject<CameraControllerHandle | null>;
@@ -20,6 +39,7 @@ export interface UseNativeCameraLifecycleProps {
   readonly enableTorch: boolean;
   readonly zoom: number;
   readonly exposureBias: number;
+  readonly faceEffect: FaceEffectMode;
   readonly mirrorFront: boolean;
   readonly isActive: boolean;
   readonly onReadyChange: (ready: boolean) => void;
@@ -30,6 +50,7 @@ export interface UseNativeCameraLifecycleResult {
   readonly attempt: number;
   readonly error: string;
   readonly outputs: CameraOutput[];
+  readonly mlKitFaceSync: Synchronizable<MlKitLiveFaceSnapshot>;
   readonly reportError: (cause: unknown) => void;
   readonly handleStarted: () => void;
   readonly handleStopped: () => void;
@@ -39,7 +60,7 @@ export interface UseNativeCameraLifecycleResult {
 export function useNativeCameraLifecycle(
   props: UseNativeCameraLifecycleProps,
 ): UseNativeCameraLifecycleResult {
-  const { facing, onReadyChange } = props;
+  const { facing, faceEffect, mirrorFront, onReadyChange } = props;
   const device = useCameraDevice(facing);
   const ready = useRef(false);
   const session = useRef<NativeSessionHandle | null>(null);
@@ -50,7 +71,51 @@ export function useNativeCameraLifecycle(
     containerFormat: "jpeg",
     quality: 0.92,
   });
-  const outputs = useMemo<CameraOutput[]>(() => [photoOutput], [photoOutput]);
+
+  const mlKitFaceSync = useMemo(
+    () =>
+      createSynchronizable<MlKitLiveFaceSnapshot>({
+        face: null,
+        updatedAt: 0,
+      }),
+    [],
+  );
+
+  const faceDetectionEnabled = faceEffect !== "off";
+  const faceOutput = useMemo<CameraOutput | null>(() => {
+    if (!faceDetectionEnabled) return null;
+    return createLiveMlKitFaceOutput({
+      facing,
+      mirrorFront,
+      onFaceDetected(face, timestamp) {
+        mlKitFaceSync.setBlocking({
+          face,
+          updatedAt: timestamp,
+        });
+      },
+      onError(err) {
+        console.warn("ML Kit face detector:", err);
+      },
+    });
+  }, [faceDetectionEnabled, facing, mirrorFront, mlKitFaceSync]);
+
+  useEffect(() => {
+    if (!faceOutput) {
+      mlKitFaceSync.setBlocking({ face: null, updatedAt: 0 });
+      return;
+    }
+    return () => {
+      mlKitFaceSync.setBlocking({ face: null, updatedAt: 0 });
+      try {
+        (faceOutput as { dispose?: () => void }).dispose?.();
+      } catch {}
+    };
+  }, [faceOutput, mlKitFaceSync]);
+
+  const outputs = useMemo<CameraOutput[]>(
+    () => (faceOutput ? [photoOutput, faceOutput] : [photoOutput]),
+    [photoOutput, faceOutput],
+  );
   const hasFlash = device?.hasFlash ?? false;
   const hasTorch = device?.hasTorch ?? false;
 
@@ -95,6 +160,7 @@ export function useNativeCameraLifecycle(
     attempt,
     error,
     outputs,
+    mlKitFaceSync,
     reportError,
     handleStarted,
     handleStopped,

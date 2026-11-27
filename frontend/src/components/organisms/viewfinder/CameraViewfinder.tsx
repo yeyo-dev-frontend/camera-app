@@ -7,6 +7,7 @@ import type {
   CameraFacing,
   CameraMode,
   CapturedPhotoInfo,
+  FaceEffectMode,
   FlashMode,
   VideoEffect,
 } from "../../../types/camera";
@@ -29,10 +30,12 @@ export interface CameraViewfinderProps {
   readonly enableTorch: boolean;
   readonly zoom: number;
   readonly exposureBias: number;
+  readonly faceEffect?: FaceEffectMode;
   readonly onSelectZoom: (value: number) => void;
   readonly onStepZoom: (delta: number) => void;
   readonly onSelectExposureBias: (value: number) => void;
   readonly onStepExposureBias: (delta: number) => void;
+  readonly onSelectFaceEffect?: (value: FaceEffectMode) => void;
   readonly onResetOptics: () => void;
   readonly mirrorFront: boolean;
   readonly activeFilter: ResolvedFilter;
@@ -71,10 +74,12 @@ function CameraViewfinderImpl(props: CameraViewfinderProps) {
   const {
     zoom,
     exposureBias,
+    faceEffect = "off",
     onSelectZoom,
     onStepZoom,
     onSelectExposureBias,
     onStepExposureBias,
+    onSelectFaceEffect,
     onResetOptics,
   } = props;
   const { videoMuted, onToggleVideoMute, videoEffect, onSelectVideoEffect } =
@@ -107,11 +112,14 @@ function CameraViewfinderImpl(props: CameraViewfinderProps) {
         <OpticsControlBar
           zoom={zoom}
           exposureBias={exposureBias}
+          faceEffect={faceEffect}
+          showFaceControl={photoMode}
           disabled={isBusy}
           onSelectZoom={onSelectZoom}
           onStepZoom={onStepZoom}
           onSelectExposureBias={onSelectExposureBias}
           onStepExposureBias={onStepExposureBias}
+          onSelectFaceEffect={onSelectFaceEffect}
           onResetOptics={onResetOptics}
         />
         {photoMode ? (

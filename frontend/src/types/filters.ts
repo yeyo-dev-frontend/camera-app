@@ -1,4 +1,9 @@
-import type { SkCanvas, SkImage, SkRect } from "@shopify/react-native-skia";
+import type {
+  SkCanvas,
+  SkImage,
+  SkPaint,
+  SkRect,
+} from "@shopify/react-native-skia";
 
 export type FilterCollectionKey = "all" | "espectral" | "ocultista" | "clasica";
 
@@ -50,6 +55,8 @@ export interface DrawPhotoFilterParams {
   readonly outH: number;
   readonly filter: ResolvedFilter;
   readonly source?: FrameGeometry | null;
+  readonly renderBaseImage?: (paint: SkPaint) => boolean;
+  readonly onAfterBaseImage?: () => void;
 }
 
 export interface BloodColorPalette {

@@ -6,7 +6,10 @@ import type {
   FilterPreset,
   ResolvedFilter,
 } from "./filters";
+import type { FaceEffectMode } from "../services/face-detection/faceDetectorWorklet";
 import type { ParanormalPhase } from "./paranormal";
+
+export type { FaceEffectMode };
 
 export type CameraMode = "picture" | "video";
 export type CameraFacing = "back" | "front";
@@ -122,6 +125,7 @@ export interface CameraRuntimeSnapshot {
   mode?: CameraMode;
   activeFilterId?: string;
   filterIntensity?: number;
+  faceEffect?: FaceEffectMode;
   showParanormalOverlay?: boolean;
   timerSeconds?: TimerSeconds;
   photoQuality?: PhotoQuality;
@@ -140,6 +144,7 @@ export interface CameraSettingsSetters {
   readonly stepZoom: (delta: number) => void;
   readonly setExposureBias: (value: number) => void;
   readonly stepExposureBias: (delta: number) => void;
+  readonly setFaceEffect: (value: FaceEffectMode) => void;
   readonly resetOptics: () => void;
   readonly setShowFilterBar: (value: boolean) => void;
   readonly setShowParanormalOverlay: (value: boolean) => void;
@@ -182,6 +187,7 @@ export interface CameraControllerState {
   readonly photoQuality: PhotoQuality;
   readonly zoom: number;
   readonly exposureBias: number;
+  readonly faceEffect: FaceEffectMode;
   readonly showFilterBar: boolean;
   readonly showParanormalOverlay: boolean;
   readonly showGuides: boolean;

@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   clampExposureBias,
   clampZoomFactor,
+  formatBrightnessLabel,
   formatExposureLabel,
   formatZoomLabel,
   resolveExpoNormalizedZoom,
@@ -54,10 +55,13 @@ test("clampExposureBias and resolveNativeExposureBias respect hardware EV limits
   );
 });
 
-test("formatZoomLabel and formatExposureLabel produce HUD-ready strings", () => {
+test("formatZoomLabel, formatExposureLabel, and formatBrightnessLabel produce HUD-ready strings", () => {
   assert.equal(formatZoomLabel(1), "1.0x");
   assert.equal(formatZoomLabel(2.5), "2.5x");
   assert.equal(formatExposureLabel(0), "0.0 EV");
   assert.equal(formatExposureLabel(1.5), "+1.5 EV");
   assert.equal(formatExposureLabel(-1), "-1.0 EV");
+  assert.equal(formatBrightnessLabel(-1.5), "OSCURO");
+  assert.equal(formatBrightnessLabel(0), "NORMAL");
+  assert.equal(formatBrightnessLabel(1.5), "CLARO");
 });

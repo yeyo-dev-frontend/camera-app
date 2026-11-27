@@ -49,10 +49,12 @@ function DarkCameraTemplateImpl({
           enableTorch={state.enableTorch}
           zoom={state.zoom}
           exposureBias={state.exposureBias}
+          faceEffect={state.faceEffect}
           onSelectZoom={actions.setZoom}
           onStepZoom={actions.stepZoom}
           onSelectExposureBias={actions.setExposureBias}
           onStepExposureBias={actions.stepExposureBias}
+          onSelectFaceEffect={actions.setFaceEffect}
           onResetOptics={actions.resetOptics}
           mirrorFront={state.mirrorFront}
           activeFilter={state.activeFilter}
@@ -100,10 +102,6 @@ function DarkCameraTemplateImpl({
         setTimerSeconds={actions.setTimerSeconds}
         photoQuality={state.photoQuality}
         setPhotoQuality={actions.setPhotoQuality}
-        zoom={state.zoom}
-        setZoom={actions.setZoom}
-        exposureBias={state.exposureBias}
-        setExposureBias={actions.setExposureBias}
         filterCollection={state.filterCollection}
         onSelectFilterCollection={actions.selectFilterCollection}
         showFilterBar={state.showFilterBar}

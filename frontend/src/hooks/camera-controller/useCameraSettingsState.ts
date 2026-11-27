@@ -19,6 +19,7 @@ import type {
   CameraRuntimeSnapshot,
   CameraSettingsSetters,
   CapturedPhotoInfo,
+  FaceEffectMode,
   FlashMode,
   PhotoQuality,
   SceneProfile,
@@ -41,6 +42,7 @@ export interface UseCameraSettingsStateResult {
   readonly photoQuality: PhotoQuality;
   readonly zoom: number;
   readonly exposureBias: number;
+  readonly faceEffect: FaceEffectMode;
   readonly showFilterBar: boolean;
   readonly showParanormalOverlay: boolean;
   readonly showGuides: boolean;
@@ -67,6 +69,7 @@ export function useCameraSettingsState(
   const [photoQuality, setPhotoQualityState] = useState<PhotoQuality>("high");
   const [zoom, setZoomState] = useState<number>(1);
   const [exposureBias, setExposureBiasState] = useState<number>(0);
+  const [faceEffect, setFaceEffectState] = useState<FaceEffectMode>("off");
   const [showFilterBar, setShowFilterBarState] = useState(true);
   const [showParanormalOverlay, setShowParanormalOverlayState] = useState(true);
   const [showGuides, setShowGuidesState] = useState(true);
@@ -177,7 +180,13 @@ export function useCameraSettingsState(
     hapticsService.selection();
     setZoomState(1);
     setExposureBiasState(0);
+    setFaceEffectState("off");
     syncCameraSettings({ zoom: 1, exposureBias: 0 });
+  }, []);
+
+  const setFaceEffect = useCallback((value: FaceEffectMode) => {
+    hapticsService.selection();
+    setFaceEffectState(value);
   }, []);
 
   const setShowFilterBar = useCallback((value: boolean) => {
@@ -264,6 +273,7 @@ export function useCameraSettingsState(
       stepZoom,
       setExposureBias,
       stepExposureBias,
+      setFaceEffect,
       resetOptics,
       setShowFilterBar,
       setShowParanormalOverlay,
@@ -289,6 +299,7 @@ export function useCameraSettingsState(
       stepZoom,
       setExposureBias,
       stepExposureBias,
+      setFaceEffect,
       resetOptics,
       setShowFilterBar,
       setShowParanormalOverlay,
@@ -313,6 +324,7 @@ export function useCameraSettingsState(
     photoQuality,
     zoom,
     exposureBias,
+    faceEffect,
     showFilterBar,
     showParanormalOverlay,
     showGuides,
