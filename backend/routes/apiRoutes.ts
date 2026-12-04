@@ -1,9 +1,7 @@
 import { Hono } from "hono";
 
-import {
-  CameraSettingsController,
-  cameraSettingsController,
-} from "../controllers/cameraSettingsController.ts";
+import { CameraSettingsController } from "../controllers/cameraSettingsController.ts";
+import { CameraSettingsService } from "../services/cameraSettingsService.ts";
 import {
   CaptureAnalysisController,
   captureAnalysisController,
@@ -26,7 +24,9 @@ export class ApiRouter {
   public constructor(
     healthCtrl: HealthController = healthController,
     frequencyCtrl: FrequencyController = frequencyController,
-    cameraSettingsCtrl: CameraSettingsController = cameraSettingsController,
+    cameraSettingsCtrl: CameraSettingsController = new CameraSettingsController(
+      new CameraSettingsService(),
+    ),
     captureAnalysisCtrl: CaptureAnalysisController = captureAnalysisController,
   ) {
     this.healthCtrl = healthCtrl;

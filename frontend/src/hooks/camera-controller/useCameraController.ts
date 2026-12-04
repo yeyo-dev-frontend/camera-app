@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import { syncCameraSettings } from "../../services/api/paranormalApiService";
 import { isMlKitFaceDetectorAvailable } from "../../services/face-detection/mlKitFaceDetector";
@@ -14,6 +14,7 @@ import type {
 import { useCameraFilters } from "../camera-filters/useCameraFilters";
 import { useDarkToast } from "../toast/useDarkToast";
 import { useCameraPermissionSync } from "./useCameraPermissionSync";
+import { useCameraOperationState } from "./useCameraOperationState";
 import { useCameraReadyState } from "./useCameraReadyState";
 import { useCameraSettingsState } from "./useCameraSettingsState";
 import { usePhotoCaptureAction } from "./usePhotoCaptureAction";
@@ -21,10 +22,16 @@ import { useRecordingPulse } from "./useRecordingPulse";
 import { useVideoRecordAction } from "./useVideoRecordAction";
 
 export function useCameraController(): CameraControllerResult {
-  const [isRecording, setIsRecording] = useState(false);
-  const [isBusy, setIsBusy] = useState(false);
   const cameraRef = useRef<CameraControllerHandle | null>(null);
   const runtimeRef = useRef<CameraRuntimeSnapshot>({});
+  const {
+    isBusy,
+    isRecording,
+    capturePhase,
+    setIsBusy,
+    setIsRecording,
+    setCapturePhase,
+  } = useCameraOperationState(runtimeRef);
   const { cameraReady, onCameraReadyChange, waitForCamera } =
     useCameraReadyState();
   const { setters, ...s } = useCameraSettingsState(
@@ -55,8 +62,7 @@ export function useCameraController(): CameraControllerResult {
 
   useEffect(() => {
     runtimeRef.current = {
-      isRecording,
-      isBusy,
+      ...runtimeRef.current,
       mode: s.mode,
       activeFilterId,
       filterIntensity,
@@ -68,8 +74,6 @@ export function useCameraController(): CameraControllerResult {
     };
     modeRef.current = s.mode;
   }, [
-    isRecording,
-    isBusy,
     s.mode,
     activeFilterId,
     filterIntensity,
@@ -82,6 +86,7 @@ export function useCameraController(): CameraControllerResult {
 
   const applySceneProfile = useCallback(
     (profileId: string) => {
+      if (runtimeRef.current.isBusy || runtimeRef.current.isRecording) return;
       const profile = s.sceneProfiles.find((p) => p.id === profileId);
       if (!profile) return;
       hapticsService.mediumImpact();
@@ -116,6 +121,7 @@ export function useCameraController(): CameraControllerResult {
     modeRef,
     setMode: setters.setMode,
     setIsBusy,
+    setCapturePhase,
     setLastPhoto: setters.setLastPhoto,
     onCameraReadyChange,
     waitForCamera,
@@ -130,6 +136,7 @@ export function useCameraController(): CameraControllerResult {
     modeRef,
     setMode: setters.setMode,
     setIsBusy,
+    setCapturePhase,
     setIsRecording,
     onCameraReadyChange,
     waitForCamera,
@@ -194,6 +201,7 @@ export function useCameraController(): CameraControllerResult {
       spectralPhase,
       isRecording,
       isBusy,
+      capturePhase,
       cameraReady,
       toastMessage,
     },

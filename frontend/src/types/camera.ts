@@ -1,3 +1,5 @@
+import type { VideoQuality } from "../services/video/videoCapturePolicy";
+import type { CapturePhase } from "./capture";
 import type { RefObject } from "react";
 import type { Animated } from "react-native";
 
@@ -134,6 +136,7 @@ export interface CameraRuntimeSnapshot {
 }
 
 export interface CameraSettingsSetters {
+  readonly setVideoQuality: (quality: VideoQuality) => void;
   readonly toggleVideoMute: () => void;
   readonly selectVideoEffect: (value: VideoEffect) => void;
   readonly setMode: (mode: CameraMode) => void;
@@ -178,6 +181,8 @@ export interface CameraControllerAnimations {
 }
 
 export interface CameraControllerState {
+  readonly videoQuality: VideoQuality;
+  readonly capturePhase: CapturePhase;
   readonly videoMuted: boolean;
   readonly videoEffect: VideoEffect;
   readonly facing: CameraFacing;

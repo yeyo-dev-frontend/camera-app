@@ -40,6 +40,7 @@ export function useAndroidPictureState(): UseAndroidPictureStateResult {
   );
 
   useEffect(() => {
+    lifecycle.mount();
     return () => {
       lifecycle.unmount();
     };

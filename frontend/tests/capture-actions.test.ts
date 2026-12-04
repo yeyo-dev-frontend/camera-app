@@ -1,0 +1,348 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import test from "node:test";
+import type { UsePhotoCaptureActionParams } from "../src/hooks/camera-controller/usePhotoCaptureAction.ts";
+import type { UseVideoRecordActionParams } from "../src/hooks/camera-controller/useVideoRecordAction.ts";
+import type { CameraRuntimeSnapshot } from "../src/types/camera.ts";
+
+const require = createRequire(import.meta.url);
+function loadHook<T>(name: string, overrides: Record<string, unknown> = {}): T {
+  const { code } = require("@babel/core").transformSync(
+    readFileSync(
+      new URL(`../src/hooks/camera-controller/${name}.ts`, import.meta.url),
+      "utf8",
+    ),
+    {
+      filename: `${name}.ts`,
+      configFile: false,
+      babelrc: false,
+      plugins: [
+        require.resolve("@babel/plugin-transform-typescript"),
+        require.resolve("@babel/plugin-transform-modules-commonjs"),
+      ],
+    },
+  );
+  const modules: Record<string, unknown> = {
+    react: {
+      useCallback: (fn: unknown) => fn,
+      useRef: (current: unknown) => ({ current }),
+    },
+    "../../constants/theme": {
+      CAMERA_MODES: { PICTURE: "picture", VIDEO: "video" },
+      PHOTO_QUALITY_CONFIG: { high: { sensorQuality: 0.92 } },
+    },
+    "../../services/captureTiming": {
+      measureCaptureStage: (_: string, fn: () => unknown) => fn(),
+      startCaptureTimer: () => () => {},
+    },
+    "../../services/haptics/hapticsService": {
+      hapticsService: { mediumImpact() {}, heavyImpact() {}, lightImpact() {} },
+    },
+    "../../services/media-library/mediaLibraryService": {
+      ensureGalleryWriteAccess: async () => true,
+    },
+    "../../services/permissions/permissionService": {
+      ensurePermission: async () => true,
+    },
+    "../../services/skia-photo/skiaDataLoader": { deleteTempFileQuietly() {} },
+    "../../services/video/nightshotService": { ensureNightshotAvailable() {} },
+    ...overrides,
+  };
+  const exports: Record<string, T> = {};
+  new Function("require", "exports", code)((key: string) => {
+    assert.ok(key in modules, `Unexpected import ${key}`);
+    return modules[key];
+  }, exports);
+  return exports[name];
+}
+
+function common() {
+  const runtimeRef = { current: {} as CameraRuntimeSnapshot };
+  const phases: string[] = [];
+  const messages: string[] = [];
+  return {
+    runtimeRef,
+    phases,
+    messages,
+    setIsBusy: (value: boolean) => {
+      runtimeRef.current.isBusy = value;
+    },
+    setIsRecording: (value: boolean) => {
+      runtimeRef.current.isRecording = value;
+    },
+    setCapturePhase: (phase: string) => {
+      phases.push(phase);
+    },
+    setMode() {},
+    onCameraReadyChange() {},
+    waitForCamera: async () => {},
+    showToast: (message: string) => {
+      messages.push(message);
+    },
+  };
+}
+
+test("photo rejects rapid duplicate taps and retains busy until processing finishes", async () => {
+  let finish!: (result: unknown) => void;
+  let captures = 0;
+  const state = common();
+  const hook = loadHook<
+    (p: UsePhotoCaptureActionParams) => () => Promise<void>
+  >("usePhotoCaptureAction", {
+    "../../services/photo/processCapturedPhoto": {
+      processCapturedPhoto: () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    },
+  });
+  const action = hook({
+    ...state,
+    modeRef: { current: "picture" },
+    cameraRef: {
+      current: {
+        takePictureAsync: async () => {
+          captures++;
+          return { uri: "source" };
+        },
+      },
+    },
+    setLastPhoto() {},
+    triggerShutterBlink() {},
+  });
+  const first = action();
+  await action();
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+  assert.equal(captures, 1);
+  assert.equal(state.runtimeRef.current.isBusy, true);
+  finish({ photo: { uri: "filtered" }, message: "saved" });
+  await first;
+  assert.equal(state.runtimeRef.current.isBusy, false);
+  assert.equal(state.runtimeRef.current.lastPhoto?.uri, "filtered");
+  assert.equal(state.phases.at(-1), "idle");
+});
+
+test("permission denial releases the photo guard without capturing", async () => {
+  const state = common();
+  const hook = loadHook<
+    (p: UsePhotoCaptureActionParams) => () => Promise<void>
+  >("usePhotoCaptureAction", {
+    "../../services/photo/processCapturedPhoto": {},
+    "../../services/media-library/mediaLibraryService": {
+      ensureGalleryWriteAccess: async () => false,
+    },
+  });
+  await hook({
+    ...state,
+    modeRef: { current: "picture" },
+    cameraRef: {
+      current: {
+        takePictureAsync: async () => assert.fail("permission denied"),
+      },
+    },
+    setLastPhoto() {},
+    triggerShutterBlink() {},
+  })();
+  assert.equal(state.runtimeRef.current.isBusy, false);
+  assert.equal(state.phases.at(-1), "idle");
+});
+
+test("video starts once, stops and stays locked until gallery finishes", async () => {
+  const state = common();
+  let finishRecord!: (value: { uri: string }) => void;
+  let finishSave!: () => void;
+  let starts = 0;
+  const hook = loadHook<(p: UseVideoRecordActionParams) => () => Promise<void>>(
+    "useVideoRecordAction",
+    {
+      "../../services/video/processRecordedVideo": {
+        processRecordedVideo: async (
+          _uri: string,
+          _effect: string,
+          phase: (p: string) => void,
+        ) => {
+          phase("saving");
+          await new Promise<void>((resolve) => {
+            finishSave = resolve;
+          });
+          return { filterError: null };
+        },
+      },
+    },
+  );
+  const action = hook({
+    ...state,
+    modeRef: { current: "video" },
+    videoMuted: true,
+    videoEffect: "vhs",
+    getMicPermission: async () => assert.fail(),
+    requestMicPermission: async () => assert.fail(),
+    cameraRef: {
+      current: {
+        recordAsync: () => {
+          starts++;
+          return new Promise((resolve) => {
+            finishRecord = resolve;
+          });
+        },
+        stopRecording: async () => {
+          finishRecord({ uri: "video" });
+        },
+      },
+    },
+  });
+  const recording = action();
+  await action();
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+  assert.equal(starts, 1);
+  assert.equal(state.runtimeRef.current.isRecording, true);
+  await action();
+  assert.equal(state.runtimeRef.current.isBusy, true);
+  assert.equal(state.runtimeRef.current.isRecording, false);
+  finishSave();
+  await recording;
+  assert.equal(state.runtimeRef.current.isBusy, false);
+  assert.deepEqual(state.phases, [
+    "preparing",
+    "recording",
+    "finalizing",
+    "saving",
+    "idle",
+  ]);
+});
+
+test("failed stop permits retry while recording is still active", async () => {
+  const state = common();
+  state.runtimeRef.current.isRecording = true;
+  let stops = 0;
+  const hook = loadHook<(p: UseVideoRecordActionParams) => () => Promise<void>>(
+    "useVideoRecordAction",
+    {
+      "../../services/video/processRecordedVideo": {},
+    },
+  );
+  const action = hook({
+    ...state,
+    modeRef: { current: "video" },
+    videoMuted: true,
+    videoEffect: "vhs",
+    getMicPermission: async () => assert.fail(),
+    requestMicPermission: async () => assert.fail(),
+    cameraRef: {
+      current: {
+        stopRecording: async () => {
+          stops++;
+          throw new Error("temporary stop failure");
+        },
+      },
+    },
+  });
+  await action();
+  assert.equal(state.runtimeRef.current.isBusy, false);
+  assert.equal(state.runtimeRef.current.isRecording, true);
+  assert.equal(state.phases.at(-1), "recording");
+  await action();
+  assert.equal(stops, 2);
+});
+
+test("late stop rejection cannot overwrite finalized idle state", async () => {
+  const state = common();
+  state.runtimeRef.current.isRecording = true;
+  const hook = loadHook<(p: UseVideoRecordActionParams) => () => Promise<void>>(
+    "useVideoRecordAction",
+    {
+      "../../services/video/processRecordedVideo": {},
+    },
+  );
+  const action = hook({
+    ...state,
+    modeRef: { current: "video" },
+    videoMuted: true,
+    videoEffect: "vhs",
+    getMicPermission: async () => assert.fail(),
+    requestMicPermission: async () => assert.fail(),
+    cameraRef: {
+      current: {
+        stopRecording: async () => {
+          state.setIsRecording(false);
+          state.setIsBusy(false);
+          state.setCapturePhase("idle");
+          throw new Error("late rejection");
+        },
+      },
+    },
+  });
+  await action();
+  assert.equal(state.phases.at(-1), "idle");
+  assert.equal(state.messages.length, 0);
+});
+
+test("Nightshot fallback reports the saved original and releases the capture guard", async () => {
+  const state = common();
+  const hook = loadHook<(p: UseVideoRecordActionParams) => () => Promise<void>>(
+    "useVideoRecordAction",
+    {
+      "../../services/video/processRecordedVideo": {
+        processRecordedVideo: async (
+          _uri: string,
+          _effect: string,
+          phase: (p: string) => void,
+        ) => {
+          phase("processing");
+          phase("saving");
+          return { filterError: new Error("encoder unavailable") };
+        },
+      },
+    },
+  );
+  await hook({
+    ...state,
+    modeRef: { current: "video" },
+    videoMuted: true,
+    videoEffect: "night",
+    getMicPermission: async () => assert.fail(),
+    requestMicPermission: async () => assert.fail(),
+    cameraRef: { current: { recordAsync: async () => ({ uri: "source" }) } },
+  })();
+  assert.deepEqual(state.phases, [
+    "preparing",
+    "recording",
+    "processing",
+    "saving",
+    "idle",
+  ]);
+  assert.equal(state.runtimeRef.current.isBusy, false);
+  assert.equal(state.runtimeRef.current.isRecording, false);
+  assert.equal(
+    state.messages.at(-1),
+    "FALLÓ NIGHTSHOT: ORIGINAL GUARDADO SIN FILTRO",
+  );
+});
+
+test("video gallery errors release the guard without announcing a successful save", async () => {
+  const state = common();
+  const hook = loadHook<(p: UseVideoRecordActionParams) => () => Promise<void>>(
+    "useVideoRecordAction",
+    {
+      "../../services/video/processRecordedVideo": {
+        processRecordedVideo: async () => {
+          throw new Error("gallery full");
+        },
+      },
+    },
+  );
+  await hook({
+    ...state,
+    modeRef: { current: "video" },
+    videoMuted: true,
+    videoEffect: "vhs",
+    getMicPermission: async () => assert.fail(),
+    requestMicPermission: async () => assert.fail(),
+    cameraRef: { current: { recordAsync: async () => ({ uri: "source" }) } },
+  })();
+  assert.equal(state.runtimeRef.current.isBusy, false);
+  assert.equal(state.runtimeRef.current.isRecording, false);
+  assert.equal(state.phases.at(-1), "idle");
+  assert.deepEqual(state.messages, ["ERROR AL GRABAR VIDEO"]);
+});

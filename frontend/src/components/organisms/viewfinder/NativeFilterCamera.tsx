@@ -9,6 +9,7 @@ import type {
   CameraFacing,
   FaceEffectMode,
   FlashMode,
+  PhotoQuality,
 } from "../../../types/camera";
 import type { ResolvedFilter } from "../../../types/filters";
 import { CameraStatusMessage } from "../../molecules/viewfinder-status/CameraStatusMessage";
@@ -22,12 +23,15 @@ const FrameCamera: ComponentType<AndroidFrameCameraProps> =
     ? AndroidFrameCamera
     : (SkiaCamera as unknown as ComponentType<AndroidFrameCameraProps>);
 const TARGET_RESOLUTION = { width: 960, height: 720 };
-const CAMERA_CONSTRAINTS = [{ fps: 30 }];
+// Leave photo-preview FPS to the device's auto exposure. Vision Camera's Android
+// resolver prefers a fixed 30–30 range when explicitly requesting 30 FPS, which
+// can prevent longer exposure in dim rooms. Video retains its 30 FPS target.
 
 export interface NativeFilterCameraProps {
   readonly cameraRef: RefObject<CameraControllerHandle | null>;
   readonly facing: CameraFacing;
   readonly flash: FlashMode;
+  readonly photoQuality: PhotoQuality;
   readonly enableTorch: boolean;
   readonly zoom: number;
   readonly exposureBias: number;
@@ -44,6 +48,7 @@ function NativeFilterCameraImpl({
   cameraRef,
   facing,
   flash,
+  photoQuality,
   enableTorch,
   zoom,
   exposureBias,
@@ -69,6 +74,7 @@ function NativeFilterCameraImpl({
     cameraRef,
     facing,
     flash,
+    photoQuality,
     enableTorch,
     zoom,
     exposureBias,
@@ -98,7 +104,6 @@ function NativeFilterCameraImpl({
         device={facing}
         isActive={isActive && !error}
         outputs={outputs}
-        constraints={CAMERA_CONSTRAINTS}
         orientationSource="interface"
         pixelFormat="yuv"
         targetResolution={TARGET_RESOLUTION}

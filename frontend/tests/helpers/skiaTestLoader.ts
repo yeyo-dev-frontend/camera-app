@@ -13,6 +13,7 @@ const {
 const skiaTypes = require("@shopify/react-native-skia/lib/commonjs/skia/types");
 
 export const Skia = JsiSkApi(CanvasKit);
+export const ImageFormat = skiaTypes.ImageFormat;
 
 function resolveLocalModulePath(fromFile: string, specifier: string): string {
   const base = resolve(dirname(fromFile), specifier);
@@ -39,13 +40,13 @@ export function loadSkiaModule<T>(
 
   const plugins = options.worklet
     ? [
-        "@babel/plugin-transform-typescript",
-        "react-native-worklets/plugin",
-        "@babel/plugin-transform-modules-commonjs",
+        require.resolve("@babel/plugin-transform-typescript"),
+        require.resolve("react-native-worklets/plugin"),
+        require.resolve("@babel/plugin-transform-modules-commonjs"),
       ]
     : [
-        "@babel/plugin-transform-typescript",
-        "@babel/plugin-transform-modules-commonjs",
+        require.resolve("@babel/plugin-transform-typescript"),
+        require.resolve("@babel/plugin-transform-modules-commonjs"),
       ];
 
   function loadFile(absPath: string): Record<string, unknown> {

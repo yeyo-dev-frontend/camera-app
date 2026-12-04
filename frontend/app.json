@@ -20,7 +20,8 @@
       ],
       "expo-font",
       "expo-asset",
-      "./plugins/withAndroidBuildOptimizations"
+      "./plugins/withAndroidBuildOptimizations",
+      "expo-sharing"
     ],
     "name": "camera-app",
     "slug": "camera-app",

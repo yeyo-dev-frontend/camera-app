@@ -1,17 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Share } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Alert } from "react-native";
 
-import {
-  analyzeCaptureWithBackend,
-  requestEvidenceDossier,
-} from "../../services/api/paranormalApiService";
+import { analyzeCaptureWithBackend } from "../../services/api/paranormalApiService";
 import { hapticsService } from "../../services/haptics/hapticsService";
 import type { ParanormalReport } from "../../types/paranormal";
-
-interface ScanState {
-  readonly uri: string | null;
-  readonly report: ParanormalReport | null;
-}
+import { useEvidenceCardActions } from "./useEvidenceCardActions";
 
 export interface UseCaptureSpectralScanParams {
   readonly photoUri?: string | null;
@@ -24,8 +17,15 @@ export interface UseCaptureSpectralScanParams {
 export interface UseCaptureSpectralScanResult {
   readonly report: ParanormalReport | null;
   readonly loading: boolean;
+  readonly sharing: boolean;
+  readonly cardUri: string | null;
+  readonly cardPreviewVisible: boolean;
+  readonly savingCard: boolean;
   readonly handleScan: () => Promise<void>;
   readonly handleShare: () => Promise<void>;
+  readonly handlePreviewCard: () => Promise<void>;
+  readonly handleCloseCardPreview: () => void;
+  readonly handleSaveCard: () => Promise<void>;
 }
 
 export function useCaptureSpectralScan({
@@ -35,82 +35,70 @@ export function useCaptureSpectralScan({
   intensity,
   showParanormalOverlay,
 }: UseCaptureSpectralScanParams): UseCaptureSpectralScanResult {
-  const [scanState, setScanState] = useState<ScanState>({
-    uri: null,
-    report: null,
-  });
-  const [loadingUri, setLoadingUri] = useState<string | null>(null);
-  const mountedRef = useRef(true);
-  const scanReqIdRef = useRef(0);
-
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-    };
+  const params = useMemo(
+    () => ({
+      photoUri,
+      filterId,
+      filterName,
+      intensity,
+      showParanormalOverlay,
+    }),
+    [photoUri, filterId, filterName, intensity, showParanormalOverlay],
+  );
+  const key = JSON.stringify(params);
+  const [scan, setScan] = useState<{
+    key: string;
+    report: ParanormalReport;
+  } | null>(null);
+  const [loadingKey, setLoadingKey] = useState<string | null>(null);
+  const [selectionKey, setSelectionKey] = useState(key);
+  if (selectionKey !== key) {
+    setSelectionKey(key);
+    setLoadingKey(null);
+  }
+  const generation = useRef(0);
+  const activeScan = useRef<string | null>(null);
+  const invalidateScan = useCallback(() => {
+    generation.current++;
+    activeScan.current = null;
   }, []);
 
-  const report = scanState.uri === photoUri ? scanState.report : null;
-  const loading = Boolean(photoUri && loadingUri === photoUri);
+  useEffect(() => {
+    // Invalidate pending work on selection changes and effect replay/unmount.
+    invalidateScan();
+    return invalidateScan;
+  }, [key, invalidateScan]);
 
+  const report = scan?.key === key ? scan.report : null;
+  const cardActions = useEvidenceCardActions(params, report);
   const handleScan = useCallback(async () => {
-    if (!photoUri || loading) return;
-    const reqId = ++scanReqIdRef.current;
-    const targetUri = photoUri;
+    if (!photoUri || activeScan.current === key) return;
+    const request = ++generation.current;
+    activeScan.current = key;
+    setLoadingKey(key);
     hapticsService.mediumImpact();
-    setLoadingUri(targetUri);
     try {
-      const result = await analyzeCaptureWithBackend({
-        photoUri: targetUri,
-        filterId,
-        filterName,
-        intensity,
-        showParanormalOverlay,
-      });
-      if (!mountedRef.current || scanReqIdRef.current !== reqId) return;
-      setScanState({ uri: targetUri, report: result });
+      const result = await analyzeCaptureWithBackend(params);
+      if (generation.current === request) setScan({ key, report: result });
+    } catch (error) {
+      console.warn("Error al analizar captura:", error);
+      if (generation.current === request)
+        Alert.alert(
+          "No se pudo analizar",
+          "Intenta analizar la fotografía nuevamente.",
+        );
     } finally {
-      if (mountedRef.current && scanReqIdRef.current === reqId) {
-        setLoadingUri(null);
+      if (generation.current === request) {
+        activeScan.current = null;
+        setLoadingKey(null);
       }
     }
-  }, [
-    photoUri,
-    filterId,
-    filterName,
-    intensity,
-    showParanormalOverlay,
-    loading,
-  ]);
+  }, [photoUri, key, params]);
 
-  const handleShare = useCallback(async () => {
-    if (!photoUri || !report) return;
-    hapticsService.selection();
-    try {
-      const summaryText = await requestEvidenceDossier({
-        photoUri,
-        filterId,
-        filterName,
-        intensity,
-        showParanormalOverlay,
-        report,
-      });
-      await Share.share({ message: summaryText });
-    } catch (error) {
-      console.warn("Error al compartir informe espectral:", error);
-      Alert.alert(
-        "No se pudo compartir",
-        "Intenta compartir el informe espectral nuevamente.",
-      );
-    }
-  }, [
-    photoUri,
-    filterId,
-    filterName,
-    intensity,
-    showParanormalOverlay,
+  return {
     report,
-  ]);
-
-  return { report, loading, handleScan, handleShare };
+    loading: Boolean(photoUri && loadingKey === key),
+    handleScan,
+    ...cardActions,
+  };
 }

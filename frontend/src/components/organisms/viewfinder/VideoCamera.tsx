@@ -9,6 +9,10 @@ import { StyleSheet } from "react-native";
 
 import { useVideoCameraSession } from "../../../hooks/camera-video/useVideoCameraSession";
 import { useVideoFocusBridge } from "../../../hooks/camera-video/useVideoFocusBridge";
+import {
+  getVideoCaptureProfile,
+  type VideoQuality,
+} from "../../../services/video/videoCapturePolicy";
 import type {
   CameraControllerHandle,
   CameraFacing,
@@ -37,6 +41,7 @@ export interface VideoCameraProps {
   readonly exposureBias: number;
   readonly mirrorFront: boolean;
   readonly muted: boolean;
+  readonly quality?: VideoQuality;
   readonly onReadyChange: (ready: boolean) => void;
 }
 
@@ -53,6 +58,7 @@ function VideoCameraSession({
   exposureBias,
   mirrorFront,
   muted,
+  quality = "1080p",
   onReadyChange,
   onRetry,
 }: VideoCameraSessionProps) {
@@ -72,6 +78,7 @@ function VideoCameraSession({
         cameraRef={cameraRef}
         facing={facing}
         muted={muted}
+        quality={quality}
         mirrorFront={mirrorFront}
         enableTorch={enableTorch}
         zoom={zoom}
@@ -90,6 +97,8 @@ function VideoCameraSession({
       mode="video"
       flash={flash}
       mute={muted}
+      videoQuality={getVideoCaptureProfile(quality).expoQuality}
+      videoBitrate={getVideoCaptureProfile(quality).targetBitRate}
       autofocus={autofocus}
       enableTorch={enableTorch}
       zoom={resolveExpoNormalizedZoom(zoom)}
@@ -103,5 +112,13 @@ function VideoCameraSession({
 export function VideoCamera(props: VideoCameraProps) {
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => setAttempt((value) => value + 1), []);
-  return <VideoCameraSession key={attempt} {...props} onRetry={retry} />;
+  // Output changes rebuild the recorder. Remount the readiness gate as well so
+  // the shutter cannot use the previous session's ready state during negotiation.
+  return (
+    <VideoCameraSession
+      key={`${attempt}:${props.quality ?? "1080p"}:${props.muted}`}
+      {...props}
+      onRetry={retry}
+    />
+  );
 }

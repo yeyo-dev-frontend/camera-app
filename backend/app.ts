@@ -5,7 +5,7 @@ import {
   ResponseTimeMiddleware,
   responseTimeMiddlewareInstance,
 } from "./middlewares/responseTimeMiddleware.ts";
-import { ApiRouter, apiRouter } from "./routes/apiRoutes.ts";
+import { ApiRouter } from "./routes/apiRoutes.ts";
 
 export class DarkCameraApplication {
   private readonly honoApp: Hono;
@@ -13,7 +13,7 @@ export class DarkCameraApplication {
   private readonly responseTimeMiddleware: ResponseTimeMiddleware;
 
   public constructor(
-    router: ApiRouter = apiRouter,
+    router: ApiRouter = new ApiRouter(),
     responseTimeMiddleware: ResponseTimeMiddleware = responseTimeMiddlewareInstance,
   ) {
     this.honoApp = new Hono();

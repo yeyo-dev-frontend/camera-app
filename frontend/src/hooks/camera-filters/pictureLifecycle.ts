@@ -3,6 +3,7 @@ export interface DisposableResource {
 }
 
 export interface PictureLifecycleController<T extends DisposableResource> {
+  mount(): void;
   present(next: T): void;
   unmount(): void;
   readonly activeCount: () => number;
@@ -57,6 +58,14 @@ export function createPictureLifecycleController<T extends DisposableResource>({
   let cleanupTimer: ReturnType<typeof setTimeout> | null = null;
 
   return {
+    mount() {
+      // React's development effect replay must cancel the pending teardown.
+      if (cleanupTimer !== null) {
+        cancelTimer(cleanupTimer);
+        cleanupTimer = null;
+      }
+      mounted = true;
+    },
     present(next: T) {
       if (!mounted) {
         if (next !== empty) safeDispose(next, disposed);
@@ -88,6 +97,7 @@ export function createPictureLifecycleController<T extends DisposableResource>({
       }
       cleanupTimer = scheduleTimer(() => {
         cleanupTimer = null;
+        if (mounted) return;
         while (retiredQueue.length > 0) {
           const pic = retiredQueue.shift();
           if (pic && pic !== empty) {

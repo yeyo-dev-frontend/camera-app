@@ -1,3 +1,4 @@
+import type { VideoQuality } from "../../../services/video/videoCapturePolicy";
 import React, { type RefObject } from "react";
 
 import { useTapToFocus } from "../../../hooks/camera-focus/useTapToFocus";
@@ -6,6 +7,7 @@ import type {
   CameraFacing,
   FaceEffectMode,
   FlashMode,
+  PhotoQuality,
   VideoEffect,
 } from "../../../types/camera";
 import type { ResolvedFilter } from "../../../types/filters";
@@ -24,6 +26,8 @@ export interface ViewfinderFeedProps {
   readonly cameraRef: RefObject<CameraControllerHandle | null>;
   readonly facing: CameraFacing;
   readonly flash: FlashMode;
+  readonly photoQuality: PhotoQuality;
+  readonly videoQuality: VideoQuality;
   readonly enableTorch: boolean;
   readonly zoom: number;
   readonly exposureBias: number;
@@ -88,6 +92,7 @@ function ViewfinderFeedImpl(props: ViewfinderFeedProps) {
         <FilterCamera
           key={facing}
           {...shared}
+          photoQuality={props.photoQuality}
           enableTorch={enableTorch}
           faceEffect={faceEffect}
           activeFilter={activeFilter}
@@ -98,8 +103,9 @@ function ViewfinderFeedImpl(props: ViewfinderFeedProps) {
       ) : (
         active && (
           <VideoCamera
-            key={facing}
+            key={`${facing}:${props.videoQuality}`}
             {...shared}
+            quality={props.videoQuality}
             muted={videoMuted}
             enableTorch={videoTorch}
           />

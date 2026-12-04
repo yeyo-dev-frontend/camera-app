@@ -1,3 +1,4 @@
+import type { VideoQuality } from "../../services/video/videoCapturePolicy";
 import { useCallback, useEffect, useState, type RefObject } from "react";
 
 import { CAMERA_MODES } from "../../constants/theme";
@@ -12,6 +13,8 @@ import type {
 } from "../../types/camera";
 
 export interface UseCameraSessionUiStateResult {
+  readonly videoQuality: VideoQuality;
+  readonly setVideoQuality: (quality: VideoQuality) => void;
   readonly facing: CameraFacing;
   readonly mode: CameraMode;
   readonly videoMuted: boolean;
@@ -37,6 +40,7 @@ export function useCameraSessionUiState(
 ): UseCameraSessionUiStateResult {
   const [facing, setFacing] = useState<CameraFacing>("back");
   const [mode, setMode] = useState<CameraMode>(CAMERA_MODES.PICTURE);
+  const [videoQuality, updateVideoQuality] = useState<VideoQuality>("1080p");
   const [videoMuted, setVideoMuted] = useState(false);
   const [videoEffect, setVideoEffect] = useState<VideoEffect>("vhs");
   const [settingsVisible, setSettingsVisible] = useState(false);
@@ -46,6 +50,17 @@ export function useCameraSessionUiState(
   useEffect(
     () => () => deleteTempFileQuietly(runtimeRef.current.lastPhoto?.uri),
     [runtimeRef],
+  );
+
+  const setVideoQuality = useCallback(
+    (value: VideoQuality) => {
+      if (runtimeRef.current.isBusy || runtimeRef.current.isRecording) return;
+      if (value !== "720p" && value !== "1080p") return;
+      if (value === videoQuality) return;
+      if (runtimeRef.current.mode === "video") onCameraReadyChange(false);
+      updateVideoQuality(value);
+    },
+    [runtimeRef, onCameraReadyChange, videoQuality],
   );
 
   const toggleVideoMute = useCallback(() => {
@@ -86,14 +101,19 @@ export function useCameraSessionUiState(
   }, [runtimeRef, onCameraReadyChange]);
 
   const openSettings = useCallback(() => {
+    if (runtimeRef.current.isBusy || runtimeRef.current.isRecording) return;
     hapticsService.selection();
     setSettingsVisible(true);
-  }, []);
+  }, [runtimeRef]);
 
   const closeSettings = useCallback(() => setSettingsVisible(false), []);
 
   const openPhotoPreview = useCallback(() => {
-    if (runtimeRef.current.lastPhoto?.uri) {
+    if (
+      !runtimeRef.current.isBusy &&
+      !runtimeRef.current.isRecording &&
+      runtimeRef.current.lastPhoto?.uri
+    ) {
       hapticsService.selection();
       setPreviewModalVisible(true);
     }
@@ -105,6 +125,8 @@ export function useCameraSessionUiState(
   );
 
   return {
+    videoQuality,
+    setVideoQuality,
     facing,
     mode,
     videoMuted,

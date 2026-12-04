@@ -7,17 +7,11 @@ import {
   measureCaptureStage,
   startCaptureTimer,
 } from "../../services/captureTiming";
-import {
-  ensureGalleryWriteAccess,
-  saveMediaToGallery,
-} from "../../services/media-library/mediaLibraryService";
+import { ensureGalleryWriteAccess } from "../../services/media-library/mediaLibraryService";
 import { ensurePermission } from "../../services/permissions/permissionService";
-import { deleteTempFileQuietly } from "../../services/skia-photo/skiaDataLoader";
-import {
-  ensureNightshotAvailable,
-  exportNightshot,
-} from "../../services/video/nightshotService";
-import { saveRecordedVideo } from "../../services/video/saveRecordedVideo";
+import { ensureNightshotAvailable } from "../../services/video/nightshotService";
+import { processRecordedVideo } from "../../services/video/processRecordedVideo";
+import type { CapturePhase } from "../../types/capture";
 import type {
   CameraControllerHandle,
   CameraMode,
@@ -32,6 +26,7 @@ export interface UseVideoRecordActionParams {
   readonly runtimeRef: RefObject<CameraRuntimeSnapshot>;
   readonly modeRef: RefObject<CameraMode>;
   readonly setMode: (mode: CameraMode) => void;
+  readonly setCapturePhase: (phase: CapturePhase) => void;
   readonly setIsBusy: (busy: boolean) => void;
   readonly setIsRecording: (recording: boolean) => void;
   readonly onCameraReadyChange: (ready: boolean) => void;
@@ -49,6 +44,7 @@ export function useVideoRecordAction({
   modeRef,
   setMode,
   setIsBusy,
+  setCapturePhase,
   setIsRecording,
   onCameraReadyChange,
   waitForCamera,
@@ -65,12 +61,29 @@ export function useVideoRecordAction({
       runtimeRef.current.isBusy = true;
       setIsBusy(true);
       hapticsService.lightImpact();
-      cameraRef.current.stopRecording?.();
+      setCapturePhase("finalizing");
+      try {
+        if (!cameraRef.current.stopRecording)
+          throw new Error("No se puede detener la grabación.");
+        await cameraRef.current.stopRecording();
+      } catch (error) {
+        console.error("Error al detener video:", error);
+        finishFinalization.current?.();
+        finishFinalization.current = null;
+        // The recording promise may already have failed/finalized while stop
+        // was pending. Do not overwrite its saving/idle state in that case.
+        if (runtimeRef.current.isRecording) {
+          setIsBusy(false);
+          setCapturePhase("recording");
+          showToast("NO SE PUDO DETENER: INTENTA NUEVAMENTE");
+        }
+      }
       return;
     }
     runtimeRef.current.isBusy = true;
     try {
       setIsBusy(true);
+      setCapturePhase("preparing");
       if (videoEffect === "night") {
         try {
           ensureNightshotAvailable();
@@ -105,6 +118,7 @@ export function useVideoRecordAction({
       runtimeRef.current.isRecording = true;
       runtimeRef.current.isBusy = false;
       setIsRecording(true);
+      setCapturePhase("recording");
       setIsBusy(false);
       const video = await recordPromise;
       const doneFinalize = finishFinalization.current;
@@ -116,20 +130,10 @@ export function useVideoRecordAction({
       setIsRecording(false);
       if (video?.uri) {
         if (videoEffect === "night") showToast("APLICANDO NIGHTSHOT AL VÍDEO…");
-        const { filterError } = await saveRecordedVideo(
+        const { filterError } = await processRecordedVideo(
           video.uri,
           videoEffect,
-          {
-            exportNightshot: (uri) =>
-              measureCaptureStage("video.nightshot", () =>
-                exportNightshot(uri),
-              ),
-            saveMedia: (uri) =>
-              measureCaptureStage("video.gallery", () =>
-                saveMediaToGallery(uri),
-              ),
-            deleteTemp: deleteTempFileQuietly,
-          },
+          setCapturePhase,
         );
         if (filterError) console.error("Nightshot export:", filterError);
         showToast(
@@ -149,6 +153,7 @@ export function useVideoRecordAction({
       runtimeRef.current.isBusy = false;
       setIsRecording(false);
       setIsBusy(false);
+      setCapturePhase("idle");
     }
   }, [
     videoMuted,
@@ -158,6 +163,7 @@ export function useVideoRecordAction({
     modeRef,
     setMode,
     setIsBusy,
+    setCapturePhase,
     setIsRecording,
     onCameraReadyChange,
     waitForCamera,

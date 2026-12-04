@@ -68,8 +68,8 @@ export function drawAlmondEyeFill(
     blurSigma > 0.5
       ? Skia.MaskFilter.MakeBlur(BlurStyle.Normal, blurSigma, true)
       : null;
+  canvas.save();
   try {
-    canvas.save();
     canvas.translate(ex, ey);
     canvas.rotate(angleDeg, 0, 0);
     paint.reset();
@@ -79,8 +79,8 @@ export function drawAlmondEyeFill(
     if (blur) paint.setMaskFilter(blur);
     rect.setXYWH(-rx, -ry, rx * 2, ry * 2);
     canvas.drawOval(rect, paint);
-    canvas.restore();
   } finally {
+    canvas.restore();
     paint.setMaskFilter(null);
     blur?.dispose();
   }

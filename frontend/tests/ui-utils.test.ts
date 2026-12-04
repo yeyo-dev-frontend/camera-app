@@ -25,6 +25,7 @@ test("faceEffectLabels formats badges and capture feedback consistently", () => 
       filterName: "ORIGINAL",
       filterIntensity: 1,
       faceEffect: "off",
+      faceEffectApplied: false,
     }),
     { captureLabel: "ORIGINAL", toastMessage: "FOTO ORIGINAL GUARDADA" },
   );
@@ -35,6 +36,7 @@ test("faceEffectLabels formats badges and capture feedback consistently", () => 
       filterName: "ORIGINAL",
       filterIntensity: 1,
       faceEffect: "smile",
+      faceEffectApplied: true,
     }),
     { captureLabel: "SONRISA", toastMessage: "SONRISA FACIAL GUARDADO" },
   );
@@ -45,12 +47,33 @@ test("faceEffectLabels formats badges and capture feedback consistently", () => 
       filterName: "ABISMO",
       filterIntensity: 0.8,
       faceEffect: "possessed",
+      faceEffectApplied: true,
     }),
     {
       captureLabel: "ABISMO · POSEÍDO",
       toastMessage: "ABISMO + POSEÍDO GUARDADO",
     },
   );
+});
+
+test("capture feedback does not claim a facial effect when detection found no face", () => {
+  for (const faceEffect of ["possessed", "smile", "wraith"] as const) {
+    for (const filterId of ["original", "abismo"]) {
+      const result = buildPhotoCaptureFeedback({
+        filterId,
+        filterName: filterId.toUpperCase(),
+        filterIntensity: 0.8,
+        faceEffect,
+        faceEffectApplied: false,
+      });
+      assert.equal(
+        result.captureLabel,
+        filterId === "original" ? "ORIGINAL" : "ABISMO 80%",
+      );
+      assert.match(result.toastMessage, /NO SE DETECTÓ ROSTRO/);
+      assert.doesNotMatch(result.captureLabel, /POSEÍDO|SONRISA|ESPECTRO/);
+    }
+  }
 });
 
 test("settingsModalModes round-trips lighting and HUD display modes", () => {

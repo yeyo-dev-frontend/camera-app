@@ -29,8 +29,9 @@ export class ParanormalAnalyzerService {
     now: Date = new Date(),
   ): CaptureAnalysisReport {
     const input = normalizeCaptureInput(payload);
-    const profile =
-      this.loreProfiles[input.filterId] || this.loreProfiles.abismo;
+    const profile = Object.hasOwn(this.loreProfiles, input.filterId)
+      ? this.loreProfiles[input.filterId]
+      : this.loreProfiles.abismo;
     const phase = this.frequencyService.resolveParanormalPhase(now);
     const metrics = computeSpectralMetrics(input, profile, phase);
 

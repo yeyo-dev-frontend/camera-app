@@ -5,6 +5,7 @@ import { Modal, ScrollView } from "react-native";
 import { GLOW_SHADOWS } from "../../../constants/shadows";
 import { useCaptureSpectralScan } from "../../../hooks/paranormal-scan/useCaptureSpectralScan";
 import { Box, Img, PressArea } from "../../atoms";
+import { HorrorCardPreviewView } from "../../molecules/paranormal-report/HorrorCardPreviewView";
 import { ParanormalScannerCard } from "../../molecules/paranormal-report/ParanormalScannerCard";
 import { ModalHeaderBar } from "../../molecules/settings-controls/ModalHeaderBar";
 
@@ -27,7 +28,19 @@ function PhotoPreviewModalImpl({
   visible,
   onClose,
 }: PhotoPreviewModalProps) {
-  const { report, loading, handleScan, handleShare } = useCaptureSpectralScan({
+  const {
+    report,
+    loading,
+    sharing,
+    cardUri,
+    cardPreviewVisible,
+    savingCard,
+    handleScan,
+    handleShare,
+    handlePreviewCard,
+    handleCloseCardPreview,
+    handleSaveCard,
+  } = useCaptureSpectralScan({
     photoUri,
     filterId,
     filterName,
@@ -37,12 +50,14 @@ function PhotoPreviewModalImpl({
 
   if (!visible || !photoUri) return null;
 
+  const showingCard = Boolean(cardPreviewVisible && cardUri);
+
   return (
     <Modal
       visible={visible}
       transparent
       animationType="fade"
-      onRequestClose={onClose}
+      onRequestClose={showingCard ? handleCloseCardPreview : onClose}
     >
       <PressArea
         className="flex-1 bg-black/90 items-center justify-center p-5"
@@ -58,28 +73,43 @@ function PhotoPreviewModalImpl({
             className="px-4 py-3 border-b border-white/10"
           >
             <ModalHeaderBar
-              title={`CAPTURA · ${filterName}`}
-              onClose={onClose}
+              title={
+                showingCard ? "TARJETA DE EVIDENCIA" : `CAPTURA · ${filterName}`
+              }
+              onClose={showingCard ? handleCloseCardPreview : onClose}
               showDot
             />
           </LinearGradient>
 
-          <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
-            <Box className="w-full aspect-[3/4] max-h-[420px] bg-black">
-              <Img
-                source={{ uri: photoUri }}
-                className="w-full h-full"
-                resizeMode="contain"
-              />
-            </Box>
-
-            <ParanormalScannerCard
-              report={report}
-              loading={loading}
-              onScan={handleScan}
+          {showingCard && cardUri ? (
+            <HorrorCardPreviewView
+              cardUri={cardUri}
+              sharing={sharing}
+              saving={savingCard}
+              onBack={handleCloseCardPreview}
+              onSave={handleSaveCard}
               onShare={handleShare}
             />
-          </ScrollView>
+          ) : (
+            <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
+              <Box className="w-full aspect-[3/4] max-h-[420px] bg-black">
+                <Img
+                  source={{ uri: photoUri }}
+                  className="w-full h-full"
+                  resizeMode="contain"
+                />
+              </Box>
+
+              <ParanormalScannerCard
+                report={report}
+                loading={loading}
+                sharing={sharing}
+                onScan={handleScan}
+                onShare={handleShare}
+                onPreviewCard={handlePreviewCard}
+              />
+            </ScrollView>
+          )}
         </PressArea>
       </PressArea>
     </Modal>

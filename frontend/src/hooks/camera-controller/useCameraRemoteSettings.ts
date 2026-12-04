@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { DEFAULT_SCENE_PROFILES } from "../../constants/theme";
 import {
@@ -13,6 +13,7 @@ import type {
   SceneProfile,
   TimerSeconds,
 } from "../../types/camera";
+import { selectUntouchedSettings } from "../../utils/settingsHydration";
 
 export interface UseCameraRemoteSettingsResult {
   readonly flash: FlashMode;
@@ -37,10 +38,12 @@ export interface UseCameraRemoteSettingsResult {
 }
 
 function updateAndSync<K extends keyof RemoteCameraSettings>(
+  changedKeys: Set<keyof RemoteCameraSettings>,
   setter: (value: NonNullable<RemoteCameraSettings[K]>) => void,
   key: K,
   value: NonNullable<RemoteCameraSettings[K]>,
 ): void {
+  changedKeys.add(key);
   hapticsService.selection();
   setter(value);
   syncCameraSettings({ [key]: value } as RemoteCameraSettings);
@@ -57,17 +60,22 @@ export function useCameraRemoteSettings(
   const [showParanormalOverlay, setShowParanormalOverlayState] = useState(true);
   const [showGuides, setShowGuidesState] = useState(true);
   const [mirrorFront, setMirrorFrontState] = useState(true);
-  const [activeProfileId, setActiveProfileId] = useState("exploracion");
+  const [activeProfileId, setActiveProfileIdState] = useState("exploracion");
+  const changedKeys = useRef(new Set<keyof RemoteCameraSettings>());
   const [sceneProfiles, setSceneProfiles] = useState<SceneProfile[]>(
     DEFAULT_SCENE_PROFILES,
   );
 
   useEffect(() => {
     let mounted = true;
-    fetchCameraSettings().then(({ settings, profiles }) => {
+    fetchCameraSettings().then(({ settings: remoteSettings, profiles }) => {
       if (!mounted) return;
       if (profiles?.length) setSceneProfiles(profiles);
-      if (!settings) return;
+      if (!remoteSettings) return;
+      const settings = selectUntouchedSettings(
+        remoteSettings,
+        changedKeys.current,
+      );
       if (settings.flash) setFlashState(settings.flash);
       if (typeof settings.enableTorch === "boolean") {
         setEnableTorchState(settings.enableTorch);
@@ -90,7 +98,7 @@ export function useCameraRemoteSettings(
         setMirrorFrontState(settings.mirrorFront);
       }
       if (settings.activeProfileId) {
-        setActiveProfileId(settings.activeProfileId);
+        setActiveProfileIdState(settings.activeProfileId);
       }
     });
     return () => {
@@ -99,38 +107,70 @@ export function useCameraRemoteSettings(
   }, [onHydrateOptics]);
 
   const setFlash = useCallback(
-    (v: FlashMode) => updateAndSync(setFlashState, "flash", v),
+    (v: FlashMode) =>
+      updateAndSync(changedKeys.current, setFlashState, "flash", v),
     [],
   );
   const setEnableTorch = useCallback(
-    (v: boolean) => updateAndSync(setEnableTorchState, "enableTorch", v),
+    (v: boolean) =>
+      updateAndSync(changedKeys.current, setEnableTorchState, "enableTorch", v),
     [],
   );
   const setTimerSeconds = useCallback(
-    (v: TimerSeconds) => updateAndSync(setTimerSecondsState, "timerSeconds", v),
+    (v: TimerSeconds) =>
+      updateAndSync(
+        changedKeys.current,
+        setTimerSecondsState,
+        "timerSeconds",
+        v,
+      ),
     [],
   );
   const setPhotoQuality = useCallback(
-    (v: PhotoQuality) => updateAndSync(setPhotoQualityState, "photoQuality", v),
+    (v: PhotoQuality) =>
+      updateAndSync(
+        changedKeys.current,
+        setPhotoQualityState,
+        "photoQuality",
+        v,
+      ),
     [],
   );
   const setShowFilterBar = useCallback(
-    (v: boolean) => updateAndSync(setShowFilterBarState, "showFilterBar", v),
+    (v: boolean) =>
+      updateAndSync(
+        changedKeys.current,
+        setShowFilterBarState,
+        "showFilterBar",
+        v,
+      ),
     [],
   );
   const setShowParanormalOverlay = useCallback(
     (v: boolean) =>
-      updateAndSync(setShowParanormalOverlayState, "showParanormalOverlay", v),
+      updateAndSync(
+        changedKeys.current,
+        setShowParanormalOverlayState,
+        "showParanormalOverlay",
+        v,
+      ),
     [],
   );
   const setShowGuides = useCallback(
-    (v: boolean) => updateAndSync(setShowGuidesState, "showGuides", v),
+    (v: boolean) =>
+      updateAndSync(changedKeys.current, setShowGuidesState, "showGuides", v),
     [],
   );
   const setMirrorFront = useCallback(
-    (v: boolean) => updateAndSync(setMirrorFrontState, "mirrorFront", v),
+    (v: boolean) =>
+      updateAndSync(changedKeys.current, setMirrorFrontState, "mirrorFront", v),
     [],
   );
+
+  const setActiveProfileId = useCallback((value: string) => {
+    changedKeys.current.add("activeProfileId");
+    setActiveProfileIdState(value);
+  }, []);
 
   return {
     flash,

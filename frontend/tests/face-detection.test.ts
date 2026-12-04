@@ -136,6 +136,58 @@ test("normalizeMlKitFace flips X cleanly when mirrorX is enabled for front camer
   assert.equal(mirrored.eyesClosed, true);
 });
 
+test("face geometry uses physical pixel distances on portrait and rotated images", () => {
+  const raw: MlKitFaceLike = {
+    frameWidth: 600,
+    frameHeight: 1000,
+    rollAngle: 0,
+    bounds: { x: 100, y: 100, width: 400, height: 600 },
+    landmarks: {
+      LEFT_EYE: { x: 200, y: 200 },
+      RIGHT_EYE: { x: 300, y: 300 },
+      MOUTH_LEFT: { x: 180, y: 400 },
+      MOUTH_RIGHT: { x: 300, y: 560 },
+    },
+  };
+  for (const rotation of [0, 90, -90, 180] as const) {
+    const result = normalizeMlKitFace(raw, { rotation });
+    assert.ok(result);
+    assert.ok(Math.abs(Math.abs(result.rollAngle) - 45) < 1e-6);
+    const outputWidth = Math.abs(rotation) === 90 ? 1000 : 600;
+    assert.ok(Math.abs(result.mouth.width * outputWidth - 200) < 1e-6);
+  }
+});
+
+test("invalid native geometry is rejected or falls back without poisoning shaders", () => {
+  const raw = createSampleMlKitFace();
+  for (const bad of [NaN, Infinity, -Infinity]) {
+    assert.equal(
+      normalizeMlKitFace({ ...raw, bounds: { ...raw.bounds, x: bad } }),
+      null,
+    );
+    const face = normalizeMlKitFace({
+      ...raw,
+      contours: {
+        LEFT_EYE: [
+          { x: bad, y: 1 },
+          { x: 1, y: 1 },
+          { x: 2, y: 2 },
+        ],
+      },
+      landmarks: {
+        LEFT_EYE: { x: bad, y: 1 },
+        RIGHT_EYE: { x: 300, y: 400 },
+        MOUTH_LEFT: { x: bad, y: 1 },
+      },
+    });
+    assert.ok(face);
+    assert.ok(Number.isFinite(face.leftEye.x));
+    assert.ok(Number.isFinite(face.rollAngle));
+    assert.ok(Number.isFinite(face.mouth.x));
+    assert.equal(face.leftEyeContour, undefined);
+  }
+});
+
 test("smoothFaceLandmarks smoothly interpolates points and contours", () => {
   const base = normalizeMlKitFace(createSampleMlKitFace());
   assert.ok(base);
@@ -310,5 +362,76 @@ test("worklet-compiled drawFaceHorrorEffect runs without ReferenceError in isola
         surface.dispose();
       }
     }
+  }
+});
+
+test("failed face texture and eye rendering always restore the canvas transform", () => {
+  const {
+    exports: { drawAlignedMultiplyTexture, TEXTURE_ANCHORS },
+  } = loadSkiaModule<
+    typeof import("../src/services/face-detection/faceTextureCompositor.ts")
+  >(
+    new URL(
+      "../src/services/face-detection/faceTextureCompositor.ts",
+      import.meta.url,
+    ),
+  );
+  const {
+    exports: { drawAlmondEyeFill },
+  } = loadSkiaModule<
+    typeof import("../src/services/face-detection/faceFeaturePrimitives.ts")
+  >(
+    new URL(
+      "../src/services/face-detection/faceFeaturePrimitives.ts",
+      import.meta.url,
+    ),
+  );
+  let saves = 0;
+  const fail = () => {
+    throw new Error("draw failure");
+  };
+  const canvas = {
+    save: () => {
+      saves++;
+    },
+    restore: () => {
+      saves--;
+    },
+    translate: () => {},
+    rotate: () => {},
+    scale: () => {},
+    drawOval: fail,
+    drawImageRectOptions: fail,
+  } as unknown as SkCanvas;
+  const paint = Skia.Paint();
+  const rect = Skia.XYWHRect(0, 0, 1, 1);
+  const image = { width: () => 512, height: () => 512 } as unknown as SkImage;
+  try {
+    assert.throws(
+      () =>
+        drawAlignedMultiplyTexture(
+          canvas,
+          paint,
+          image,
+          TEXTURE_ANCHORS.possessed,
+          20,
+          20,
+          50,
+          25,
+          35,
+          55,
+        ),
+      /draw failure/,
+    );
+    assert.equal(saves, 0);
+    assert.throws(
+      () =>
+        drawAlmondEyeFill(canvas, paint, rect, 20, 20, 15, 10, 10, "black", 0),
+      /draw failure/,
+    );
+    assert.equal(saves, 0);
+  } finally {
+    rect.dispose();
+    paint.dispose();
   }
 });

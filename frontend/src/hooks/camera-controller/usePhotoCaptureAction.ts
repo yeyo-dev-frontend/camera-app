@@ -1,6 +1,5 @@
 import { useCallback, type RefObject } from "react";
 
-import { getFilterById } from "../../constants/filters";
 import {
   CAMERA_MODES,
   MODE_SWITCH_DELAY_MS,
@@ -8,25 +7,23 @@ import {
 } from "../../constants/theme";
 import { measureCaptureStage } from "../../services/captureTiming";
 import { hapticsService } from "../../services/haptics/hapticsService";
-import {
-  ensureGalleryWriteAccess,
-  saveMediaToGallery,
-} from "../../services/media-library/mediaLibraryService";
+import { ensureGalleryWriteAccess } from "../../services/media-library/mediaLibraryService";
 import { deleteTempFileQuietly } from "../../services/skia-photo/skiaDataLoader";
-import { applyDarkFilterToPhoto } from "../../services/skia-photo/skiaFilterService";
+import { processCapturedPhoto } from "../../services/photo/processCapturedPhoto";
+import type { CapturePhase } from "../../types/capture";
 import type {
   CameraControllerHandle,
   CameraMode,
   CameraRuntimeSnapshot,
   CapturedPhotoInfo,
 } from "../../types/camera";
-import { buildPhotoCaptureFeedback } from "../../utils/faceEffectLabels";
 
 export interface UsePhotoCaptureActionParams {
   readonly cameraRef: RefObject<CameraControllerHandle | null>;
   readonly runtimeRef: RefObject<CameraRuntimeSnapshot>;
   readonly modeRef: RefObject<CameraMode>;
   readonly setMode: (mode: CameraMode) => void;
+  readonly setCapturePhase: (phase: CapturePhase) => void;
   readonly setIsBusy: (busy: boolean) => void;
   readonly setLastPhoto: (photo: CapturedPhotoInfo | null) => void;
   readonly onCameraReadyChange: (ready: boolean) => void;
@@ -52,6 +49,7 @@ export function usePhotoCaptureAction({
   modeRef,
   setMode,
   setIsBusy,
+  setCapturePhase,
   setLastPhoto,
   onCameraReadyChange,
   waitForCamera,
@@ -74,6 +72,7 @@ export function usePhotoCaptureAction({
     runtimeRef.current.isBusy = true;
     try {
       setIsBusy(true);
+      setCapturePhase("preparing");
       if (!(await ensureGalleryWriteAccess())) return;
       hapticsService.mediumImpact();
       if (modeRef.current !== CAMERA_MODES.PICTURE) {
@@ -84,6 +83,7 @@ export function usePhotoCaptureAction({
       }
       await measureCaptureStage("photo.ready", waitForCamera);
       if (timerSeconds > 0) {
+        setCapturePhase("countdown");
         await runShutterCountdown(timerSeconds, showToast);
       }
       const qualityCfg =
@@ -92,52 +92,37 @@ export function usePhotoCaptureAction({
       if (!camera?.takePictureAsync) {
         throw new Error("La cámara de foto no está disponible.");
       }
+      setCapturePhase("capturing");
       triggerShutterBlink();
       const photo = await measureCaptureStage("photo.sensor", () =>
         camera.takePictureAsync!({ quality: qualityCfg.sensorQuality }),
       );
       if (!photo?.uri) return;
 
-      const selected = getFilterById(activeFilterId);
-      const processedUri = await measureCaptureStage("photo.filter", () =>
-        applyDarkFilterToPhoto({
-          photoUri: photo.uri,
+      const result = await processCapturedPhoto(
+        photo,
+        {
           filterId: activeFilterId,
           intensity: filterIntensity,
           faceEffect,
-          fallbackFace: photo.liveFace ?? null,
           showParanormalOverlay,
-          flipHorizontal: photo.flipHorizontal ?? false,
           photoQuality,
-        }),
+        },
+        setCapturePhase,
       );
-      await measureCaptureStage("photo.gallery", () =>
-        saveMediaToGallery(processedUri),
-      );
-      if (processedUri !== photo.uri) deleteTempFileQuietly(photo.uri);
-      if (lastPhoto?.uri && lastPhoto.uri !== processedUri) {
+      if (lastPhoto?.uri && lastPhoto.uri !== result.photo.uri) {
         deleteTempFileQuietly(lastPhoto.uri);
       }
-      const { captureLabel, toastMessage } = buildPhotoCaptureFeedback({
-        filterId: activeFilterId,
-        filterName: selected.name,
-        filterIntensity,
-        faceEffect,
-      });
-      setLastPhoto({
-        uri: processedUri,
-        filterId: activeFilterId,
-        intensity: filterIntensity,
-        showParanormalOverlay,
-        filterName: captureLabel,
-      });
-      showToast(toastMessage);
+      setLastPhoto(result.photo);
+      runtimeRef.current.lastPhoto = result.photo;
+      showToast(result.message);
     } catch (error) {
       console.error("Error al tomar la foto:", error);
       showToast("ERROR AL CAPTURAR IMAGEN");
     } finally {
       runtimeRef.current.isBusy = false;
       setIsBusy(false);
+      setCapturePhase("idle");
     }
   }, [
     cameraRef,
@@ -145,6 +130,7 @@ export function usePhotoCaptureAction({
     modeRef,
     setMode,
     setIsBusy,
+    setCapturePhase,
     setLastPhoto,
     onCameraReadyChange,
     waitForCamera,

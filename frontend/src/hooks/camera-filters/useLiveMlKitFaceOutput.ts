@@ -11,6 +11,7 @@ import type {
   DetectedFaceLandmarks,
   FaceEffectMode,
 } from "../../types/faceDetection";
+import { createDeferredDisposal } from "./deferredDisposal";
 
 export interface MlKitLiveFaceSnapshot {
   readonly face: DetectedFaceLandmarks | null;
@@ -43,7 +44,6 @@ export function useLiveMlKitFaceOutput({
     () => createSynchronizable({ mirrorFront: true, paused: false }),
     [],
   );
-  const faceAliveSync = useMemo(() => createSynchronizable(false), []);
   const mlKitFaceSync = useMemo(
     () =>
       createSynchronizable<MlKitLiveFaceSnapshot>({ face: null, updatedAt: 0 }),
@@ -58,55 +58,48 @@ export function useLiveMlKitFaceOutput({
   }, [faceRuntimeSync, mirrorFront, isActive, isBusy]);
 
   const faceDetectionEnabled = faceEffect !== "off";
-  const faceOutput = useMemo<CameraOutput | null>(() => {
+  const faceResource = useMemo(() => {
     if (!faceDetectionEnabled) return null;
-    return createLiveMlKitFaceOutput({
+    const lifetime = createDeferredDisposal(() => {
+      try {
+        (output as { dispose?: () => void } | null)?.dispose?.();
+      } catch {
+        // Native session teardown may have already released the output.
+      }
+    }, FACE_OUTPUT_DISPOSE_DELAY_MS);
+    const output = createLiveMlKitFaceOutput({
       facing,
       mirrorFront: true,
       getMirrorFront: () => faceRuntimeSync.getBlocking().mirrorFront,
       shouldIgnore: () =>
-        !faceAliveSync.getBlocking() || faceRuntimeSync.getBlocking().paused,
+        !lifetime.isActive() || faceRuntimeSync.getBlocking().paused,
       onFaceDetected(face, timestamp) {
-        if (
-          !faceAliveSync.getBlocking() ||
-          faceRuntimeSync.getBlocking().paused
-        ) {
+        if (!lifetime.isActive() || faceRuntimeSync.getBlocking().paused) {
           return;
         }
         mlKitFaceSync.setBlocking({ face, updatedAt: timestamp });
       },
       onError(err) {
-        if (!faceAliveSync.getBlocking()) return;
+        if (!lifetime.isActive()) return;
         console.warn("ML Kit face detector:", err);
       },
     });
-  }, [
-    faceDetectionEnabled,
-    facing,
-    faceRuntimeSync,
-    faceAliveSync,
-    mlKitFaceSync,
-  ]);
+    return output ? { output, lifetime } : null;
+  }, [faceDetectionEnabled, facing, faceRuntimeSync, mlKitFaceSync]);
 
   useEffect(() => {
-    if (!faceOutput) {
-      faceAliveSync.setBlocking(false);
+    if (!faceResource) {
       mlKitFaceSync.setBlocking({ face: null, updatedAt: 0 });
       return;
     }
-    faceAliveSync.setBlocking(true);
+    faceResource.lifetime.activate();
     return () => {
-      faceAliveSync.setBlocking(false);
       mlKitFaceSync.setBlocking({ face: null, updatedAt: 0 });
       // Defer native ML Kit / executor disposal so child useCameraSession can
       // stop and detach the CameraX ImageAnalysis stream before close().
-      setTimeout(() => {
-        try {
-          (faceOutput as { dispose?: () => void }).dispose?.();
-        } catch {}
-      }, FACE_OUTPUT_DISPOSE_DELAY_MS);
+      faceResource.lifetime.deactivate();
     };
-  }, [faceOutput, faceAliveSync, mlKitFaceSync]);
+  }, [faceResource, mlKitFaceSync]);
 
-  return { faceOutput, mlKitFaceSync };
+  return { faceOutput: faceResource?.output ?? null, mlKitFaceSync };
 }

@@ -15,10 +15,11 @@ import {
   type FocusOptions,
 } from "react-native-vision-camera";
 
+import { createVideoRecorderBridge } from "../../services/video/createVideoRecorderBridge";
 import {
-  createVideoRecorderBridge,
-  type NativeRecorderLike,
-} from "../../services/video/createVideoRecorderBridge";
+  getVideoCaptureProfile,
+  type VideoQuality,
+} from "../../services/video/videoCapturePolicy";
 import type {
   CameraControllerHandle,
   CameraFacing,
@@ -35,6 +36,7 @@ export interface UseNativeVideoSessionParams {
   readonly cameraRef: RefObject<CameraControllerHandle | null>;
   readonly facing: CameraFacing;
   readonly muted: boolean;
+  readonly quality?: VideoQuality;
   readonly enableTorch: boolean;
   readonly zoom: number;
   readonly exposureBias: number;
@@ -55,6 +57,7 @@ export function useNativeVideoSession({
   cameraRef,
   facing,
   muted,
+  quality = "1080p",
   enableTorch,
   zoom,
   exposureBias,
@@ -66,23 +69,22 @@ export function useNativeVideoSession({
   const ready = useRef(false);
   const [started, setStarted] = useState(false);
   const device = useCameraDevice(facing);
+  const profile = getVideoCaptureProfile(quality);
   const output = useVideoOutput({
     enableAudio: !muted,
     fileType: "mp4",
-    targetResolution: { width: 1920, height: 1080 },
+    targetResolution: profile.targetResolution,
+    targetBitRate: profile.targetBitRate,
   });
   const outputs = useMemo<CameraOutput[]>(() => [output], [output]);
   const recorder = useMemo(
-    () =>
-      createVideoRecorderBridge(
-        () =>
-          output.createRecorder({}) as unknown as Promise<NativeRecorderLike>,
-      ),
+    () => createVideoRecorderBridge(() => output.createRecorder({})),
     [output],
   );
 
   useEffect(
     () => () => {
+      ready.current = false;
       void recorder.stopRecording();
     },
     [recorder],
@@ -139,9 +141,11 @@ export function useNativeVideoSession({
   const handleError = useCallback(
     (error: { message?: string }) => {
       ready.current = false;
+      setStarted(false);
+      onReadyChange(false);
       onError(error);
     },
-    [onError],
+    [onError, onReadyChange],
   );
 
   return { viewRef, outputs, handleStarted, handleStopped, handleError };

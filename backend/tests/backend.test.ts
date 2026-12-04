@@ -206,3 +206,36 @@ test("API endpoints reject non-object JSON payloads and invalid activeProfileId 
     analyzerSvc.analyzeCapture(null as unknown as Record<string, unknown>),
   );
 });
+
+test("application factories isolate camera settings", async () => {
+  const first = new DarkCameraApplication().getApp();
+  const second = new DarkCameraApplication().getApp();
+  await first.request("/api/camera-settings", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ flash: "on", photoQuality: "max" }),
+  });
+  const response = await second.request("/api/camera-settings");
+  const body = (await response.json()) as CameraSettingsPayload;
+  assert.equal(body.settings.flash, "off");
+  assert.equal(body.settings.photoQuality, "high");
+});
+
+test("analysis rejects inherited lore keys and unsafe numeric coercion without crashing", async () => {
+  const isolatedApp = new DarkCameraApplication().getApp();
+  for (const filterId of ["constructor", "__proto__", "toString"]) {
+    for (const path of ["/api/analyze-capture", "/api/evidence-dossier"]) {
+      const response = await isolatedApp.request(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          filterId,
+          intensity: { toString: null, valueOf: null },
+        }),
+      });
+      assert.equal(response.status, 200);
+      const body = await response.json();
+      assert.ok(body);
+    }
+  }
+});

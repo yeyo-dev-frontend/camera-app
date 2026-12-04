@@ -6,6 +6,7 @@ export interface NativeRecorderLike {
     onError: (error: unknown) => void,
   ): Promise<void>;
   stopRecording(): Promise<void>;
+  dispose?(): void;
 }
 
 export interface VideoRecorderBridge {
@@ -18,6 +19,23 @@ interface ActiveRecordingTask {
   started: boolean;
   stopRequested: boolean;
   reject: ((reason?: unknown) => void) | null;
+  completed: boolean;
+  pendingNativeCalls: number;
+  released: boolean;
+}
+
+function releaseCompletedRecorder(task: ActiveRecordingTask): void {
+  if (!task.completed || task.pendingNativeCalls || task.released) return;
+  task.released = true;
+  // Do not cancel here: cancellation would delete the completed video before
+  // the export/gallery pipeline has had a chance to copy it.
+  try {
+    task.recorder?.dispose?.();
+  } catch {
+    // Cleanup must not turn a successfully finalized recording into an error.
+  }
+  task.recorder = null;
+  task.reject = null;
 }
 
 // Adapt Vision Camera's callbacks to the existing recordAsync/stopRecording flow.
@@ -34,6 +52,9 @@ export function createVideoRecorderBridge(
         started: false,
         stopRequested: false,
         reject: null,
+        completed: false,
+        pendingNativeCalls: 1,
+        released: false,
       };
       recording = task;
       return new Promise<VideoRecordResult>((resolve, reject) => {
@@ -41,11 +62,14 @@ export function createVideoRecorderBridge(
         const finish = (error: unknown, path: string | null = null) => {
           if (recording !== task) return;
           recording = null;
-          if (error || !path) reject(error);
+          task.completed = true;
+          if (error || !path)
+            reject(error ?? new Error("La grabación no generó un archivo."));
           else
             resolve({
               uri: path.startsWith("file://") ? path : `file://${path}`,
             });
+          releaseCompletedRecorder(task);
         };
         (async () => {
           try {
@@ -59,6 +83,9 @@ export function createVideoRecorderBridge(
               await task.recorder.stopRecording();
           } catch (error) {
             finish(error);
+          } finally {
+            task.pendingNativeCalls -= 1;
+            releaseCompletedRecorder(task);
           }
         })();
       });
@@ -68,13 +95,18 @@ export function createVideoRecorderBridge(
       if (!task || task.stopRequested) return;
       task.stopRequested = true;
       if (task.started && task.recorder) {
+        task.pendingNativeCalls += 1;
         try {
           await task.recorder.stopRecording();
         } catch (error) {
           if (recording === task) {
             recording = null;
+            task.completed = true;
             task.reject?.(error);
           }
+        } finally {
+          task.pendingNativeCalls -= 1;
+          releaseCompletedRecorder(task);
         }
       }
     },

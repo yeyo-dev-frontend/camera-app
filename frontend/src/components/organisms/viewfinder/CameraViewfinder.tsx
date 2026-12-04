@@ -1,3 +1,4 @@
+import type { VideoQuality } from "../../../services/video/videoCapturePolicy";
 import React, { type RefObject } from "react";
 import type { Animated } from "react-native";
 
@@ -9,6 +10,7 @@ import type {
   CapturedPhotoInfo,
   FaceEffectMode,
   FlashMode,
+  PhotoQuality,
   VideoEffect,
 } from "../../../types/camera";
 import type { FilterPreset, ResolvedFilter } from "../../../types/filters";
@@ -27,6 +29,8 @@ export interface CameraViewfinderProps {
   readonly facing: CameraFacing;
   readonly mode: CameraMode;
   readonly flash: FlashMode;
+  readonly photoQuality: PhotoQuality;
+  readonly videoQuality: VideoQuality;
   readonly enableTorch: boolean;
   readonly zoom: number;
   readonly exposureBias: number;

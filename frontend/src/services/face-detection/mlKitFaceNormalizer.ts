@@ -21,6 +21,18 @@ function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
 }
 
+function isFinitePoint(
+  point: MlKitPointLike | undefined,
+): point is MlKitPointLike {
+  return Boolean(point && Number.isFinite(point.x) && Number.isFinite(point.y));
+}
+
+function projectedAspect(proj: FrameProjection): number {
+  return Math.abs(proj.rotation) === 90
+    ? proj.frameH / proj.frameW
+    : proj.frameW / proj.frameH;
+}
+
 function mapMlKitPoint(
   pt: MlKitPointLike,
   proj: FrameProjection,
@@ -62,7 +74,7 @@ function mapContour(
   raw: readonly MlKitPointLike[] | undefined,
   proj: FrameProjection,
 ): NormalizedPoint[] | undefined {
-  if (!raw || raw.length < 3) return undefined;
+  if (!raw || raw.length < 3 || !raw.every(isFinitePoint)) return undefined;
   const mapped: NormalizedPoint[] = new Array(raw.length);
   for (let i = 0; i < raw.length; i++) {
     mapped[i] = mapMlKitPoint(raw[i], proj);
@@ -74,6 +86,12 @@ function computeNormalizedBounds(
   bounds: MlKitFaceLike["bounds"],
   proj: FrameProjection,
 ): NormalizedBox | null {
+  if (
+    ![bounds.x, bounds.y, bounds.width, bounds.height].every(Number.isFinite) ||
+    bounds.width <= 0 ||
+    bounds.height <= 0
+  )
+    return null;
   const corners = [
     mapMlKitPoint({ x: bounds.x, y: bounds.y }, proj),
     mapMlKitPoint({ x: bounds.x + bounds.width, y: bounds.y }, proj),
@@ -102,10 +120,10 @@ function extractScreenOrderedEyes(
   const rawEyeAContour = mapContour(face.contours?.LEFT_EYE, proj);
   const rawEyeBContour = mapContour(face.contours?.RIGHT_EYE, proj);
 
-  const fallbackEyeA = face.landmarks?.LEFT_EYE
+  const fallbackEyeA = isFinitePoint(face.landmarks?.LEFT_EYE)
     ? mapMlKitPoint(face.landmarks.LEFT_EYE, proj)
     : { x: bounds.x + bounds.width * 0.31, y: bounds.y + bounds.height * 0.38 };
-  const fallbackEyeB = face.landmarks?.RIGHT_EYE
+  const fallbackEyeB = isFinitePoint(face.landmarks?.RIGHT_EYE)
     ? mapMlKitPoint(face.landmarks.RIGHT_EYE, proj)
     : { x: bounds.x + bounds.width * 0.69, y: bounds.y + bounds.height * 0.38 };
 
@@ -122,7 +140,10 @@ function extractScreenOrderedEyes(
   const leftEyeContour = aIsLeft ? rawEyeAContour : rawEyeBContour;
   const rightEyeContour = aIsLeft ? rawEyeBContour : rawEyeAContour;
   const rollAngle =
-    Math.atan2(rightEye.y - leftEye.y, Math.max(1e-4, rightEye.x - leftEye.x)) *
+    Math.atan2(
+      rightEye.y - leftEye.y,
+      Math.max(1e-4, (rightEye.x - leftEye.x) * projectedAspect(proj)),
+    ) *
     (180 / Math.PI);
 
   return { leftEye, rightEye, leftEyeContour, rightEyeContour, rollAngle };
@@ -140,6 +161,7 @@ function extractMouthGeometry(
   const lowerLipTop = mapContour(face.contours?.LOWER_LIP_TOP, proj);
   const upperLipTop = mapContour(face.contours?.UPPER_LIP_TOP, proj);
   const lowerLipBottom = mapContour(face.contours?.LOWER_LIP_BOTTOM, proj);
+  const aspect = projectedAspect(proj);
 
   let x = bounds.x + bounds.width * 0.5;
   let y = bounds.y + bounds.height * 0.74;
@@ -157,9 +179,12 @@ function extractMouthGeometry(
     const last = upperLipBottom[upperLipBottom.length - 1];
     width = Math.max(
       bounds.width * 0.22,
-      Math.hypot(last.x - first.x, last.y - first.y),
+      Math.hypot(last.x - first.x, (last.y - first.y) / aspect),
     );
-    const lipGap = Math.hypot(lowerMid.x - upperMid.x, lowerMid.y - upperMid.y);
+    const lipGap = Math.hypot(
+      (lowerMid.x - upperMid.x) * aspect,
+      lowerMid.y - upperMid.y,
+    );
     openness = clamp01(
       (lipGap / Math.max(0.01, bounds.height * 0.14) - 0.1) * 1.45,
     );
@@ -169,13 +194,19 @@ function extractMouthGeometry(
     const low = centroidOfPoints(lowerLipBottom)!;
     x = (up.x + low.x) * 0.5;
     y = (up.y + low.y) * 0.5;
-  } else if (face.landmarks?.MOUTH_LEFT && face.landmarks?.MOUTH_RIGHT) {
+  } else if (
+    isFinitePoint(face.landmarks?.MOUTH_LEFT) &&
+    isFinitePoint(face.landmarks?.MOUTH_RIGHT)
+  ) {
     const ml = mapMlKitPoint(face.landmarks.MOUTH_LEFT, proj);
     const mr = mapMlKitPoint(face.landmarks.MOUTH_RIGHT, proj);
     x = (ml.x + mr.x) * 0.5;
     y = (ml.y + mr.y) * 0.5;
-    width = Math.max(bounds.width * 0.24, Math.hypot(mr.x - ml.x, mr.y - ml.y));
-    if (face.landmarks.MOUTH_BOTTOM) {
+    width = Math.max(
+      bounds.width * 0.24,
+      Math.hypot(mr.x - ml.x, (mr.y - ml.y) / aspect),
+    );
+    if (isFinitePoint(face.landmarks.MOUTH_BOTTOM)) {
       const mb = mapMlKitPoint(face.landmarks.MOUTH_BOTTOM, proj);
       y = (y + mb.y) * 0.5;
     }

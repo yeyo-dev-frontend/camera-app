@@ -41,6 +41,11 @@ export interface ApplyDarkFilterOptions {
   readonly photoQuality?: PhotoQuality;
 }
 
+export interface ProcessedPhotoResult {
+  readonly uri: string;
+  readonly faceEffectApplied: boolean;
+}
+
 export async function applyDarkFilterToPhoto({
   photoUri,
   filterId,
@@ -50,10 +55,10 @@ export async function applyDarkFilterToPhoto({
   showParanormalOverlay = true,
   flipHorizontal = false,
   photoQuality = "high",
-}: ApplyDarkFilterOptions): Promise<string> {
+}: ApplyDarkFilterOptions): Promise<ProcessedPhotoResult> {
   if (!photoUri) throw new Error("No se recibió una foto para procesar.");
   if (filterId === "original" && !flipHorizontal && faceEffect === "off") {
-    return photoUri;
+    return { uri: photoUri, faceEffectApplied: false };
   }
 
   let skData: SkData | undefined;
@@ -85,10 +90,6 @@ export async function applyDarkFilterToPhoto({
     const outW = Math.max(1, Math.round(srcW * scale));
     const outH = Math.max(1, Math.round(srcH * scale));
 
-    surface = createBestEffortSurface(outW, outH);
-    const canvas = surface.getCanvas();
-    srcRect = Skia.XYWHRect(0, 0, srcW, srcH);
-    dstRect = Skia.XYWHRect(0, 0, outW, outH);
     const sourceGeo = flipHorizontal
       ? { width: srcW, height: srcH, rotation: 0, mirrored: true }
       : null;
@@ -102,6 +103,15 @@ export async function applyDarkFilterToPhoto({
             flipHorizontal,
           )) ?? fallbackFace)
         : null;
+    if (!detectedFace && filterId === "original" && !flipHorizontal) {
+      return { uri: photoUri, faceEffectApplied: false };
+    }
+    // Face detection only needs its compact proxy. Allocate the full output
+    // surface afterwards to reduce peak native memory on modest devices.
+    surface = createBestEffortSurface(outW, outH);
+    const canvas = surface.getCanvas();
+    srcRect = Skia.XYWHRect(0, 0, srcW, srcH);
+    dstRect = Skia.XYWHRect(0, 0, outW, outH);
     const faceTextures: FaceHorrorTextures | null =
       faceEffect !== "off" && faceTexture
         ? { [faceEffect]: faceTexture }
@@ -155,11 +165,14 @@ export async function applyDarkFilterToPhoto({
       drawParanormalOverlay(canvas, handImg, outW, outH);
     }
 
-    return await encodeSurfaceToTempJpeg(
-      surface,
-      filter.id,
-      qualityCfg.jpegQuality,
-    );
+    return {
+      uri: await encodeSurfaceToTempJpeg(
+        surface,
+        filter.id,
+        qualityCfg.jpegQuality,
+      ),
+      faceEffectApplied: detectedFace !== null && faceEffect !== "off",
+    };
   } finally {
     [dstRect, srcRect, surface, skImage, skData].forEach((r) =>
       (r as { dispose?: () => void } | null | undefined)?.dispose?.(),

@@ -77,3 +77,34 @@ test("gallery failure keeps the original file for recovery", async () => {
     ["delete", "file://green.mp4"],
   ]);
 });
+
+test("Nightshot cannot silently report success without a new output file", async () => {
+  for (const invalidOutput of ["", "file://original.mp4"]) {
+    const { events, deps } = setup({
+      exportNightshot: async () => invalidOutput,
+    });
+    const result = await saveRecordedVideo(
+      "file://original.mp4",
+      "night",
+      deps,
+    );
+    assert.ok(result.filterError instanceof Error);
+    assert.deepEqual(events, [
+      ["save", "file://original.mp4"],
+      ["delete", "file://original.mp4"],
+    ]);
+  }
+});
+
+test("failed original save never deletes the only captured video", async () => {
+  const { events, deps } = setup({
+    saveMedia: async () => {
+      throw new Error("no storage");
+    },
+  });
+  await assert.rejects(
+    saveRecordedVideo("file://original.mp4", "vhs", deps),
+    /no storage/,
+  );
+  assert.deepEqual(events, []);
+});

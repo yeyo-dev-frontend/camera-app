@@ -1,16 +1,19 @@
 import { useCallback, useMemo, useRef, useState, type RefObject } from "react";
 import {
+  CommonResolutions,
   useCameraDevice,
   usePhotoOutput,
   type CameraOutput,
 } from "react-native-vision-camera";
 import type { Synchronizable } from "react-native-worklets";
 
+import { PHOTO_QUALITY_CONFIG } from "../../constants/theme";
 import type {
   CameraControllerHandle,
   CameraFacing,
   FaceEffectMode,
   FlashMode,
+  PhotoQuality,
 } from "../../types/camera";
 import type { NativeSessionHandle } from "./useAndroidCameraSession";
 import {
@@ -25,6 +28,7 @@ export interface UseNativeCameraLifecycleProps {
   readonly cameraRef: RefObject<CameraControllerHandle | null>;
   readonly facing: CameraFacing;
   readonly flash: FlashMode;
+  readonly photoQuality: PhotoQuality;
   readonly enableTorch: boolean;
   readonly zoom: number;
   readonly exposureBias: number;
@@ -64,9 +68,22 @@ export function useNativeCameraLifecycle(
   const [started, setStarted] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState("");
+  const quality = PHOTO_QUALITY_CONFIG[props.photoQuality];
   const photoOutput = usePhotoOutput({
     containerFormat: "jpeg",
-    quality: 0.92,
+    quality: quality.sensorQuality,
+    targetResolution:
+      props.photoQuality === "max"
+        ? CommonResolutions.UHD_4_3
+        : {
+            width: (quality.maxDimension * 3) / 4,
+            height: quality.maxDimension,
+          },
+    qualityPrioritization:
+      props.photoQuality === "standard" &&
+      device?.supportsSpeedQualityPrioritization
+        ? "speed"
+        : "balanced",
   });
 
   const { faceOutput, mlKitFaceSync } = useLiveMlKitFaceOutput({

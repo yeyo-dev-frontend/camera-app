@@ -1,3 +1,4 @@
+import type { VideoQuality } from "../../services/video/videoCapturePolicy";
 import { useMemo, type RefObject } from "react";
 
 import type {
@@ -18,6 +19,7 @@ import { useCameraRemoteSettings } from "./useCameraRemoteSettings";
 import { useCameraSessionUiState } from "./useCameraSessionUiState";
 
 export interface UseCameraSettingsStateResult {
+  readonly videoQuality: VideoQuality;
   readonly videoMuted: boolean;
   readonly videoEffect: VideoEffect;
   readonly facing: CameraFacing;
@@ -51,6 +53,7 @@ export function useCameraSettingsState(
 
   const setters = useMemo<CameraSettingsSetters>(
     () => ({
+      setVideoQuality: sessionUi.setVideoQuality,
       toggleVideoMute: sessionUi.toggleVideoMute,
       selectVideoEffect: sessionUi.selectVideoEffect,
       setMode: sessionUi.setMode,
@@ -78,6 +81,7 @@ export function useCameraSettingsState(
       closePhotoPreview: sessionUi.closePhotoPreview,
     }),
     [
+      sessionUi.setVideoQuality,
       sessionUi.toggleVideoMute,
       sessionUi.selectVideoEffect,
       sessionUi.setMode,
@@ -107,6 +111,7 @@ export function useCameraSettingsState(
   );
 
   return {
+    videoQuality: sessionUi.videoQuality,
     videoMuted: sessionUi.videoMuted,
     videoEffect: sessionUi.videoEffect,
     facing: sessionUi.facing,

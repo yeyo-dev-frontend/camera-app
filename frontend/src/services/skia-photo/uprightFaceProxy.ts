@@ -8,11 +8,14 @@ import {
   type SkRect,
   type SkSurface,
 } from "@shopify/react-native-skia";
-import { File, Paths } from "expo-file-system";
 
 import type { DetectedFaceLandmarks } from "../../types/faceDetection";
-import { detectFaceInPhotoWithMlKit } from "../face-detection/mlKitFaceDetector";
+import {
+  detectFaceInPhotoWithMlKit,
+  isMlKitFaceDetectorAvailable,
+} from "../face-detection/mlKitFaceDetector";
 import { deleteTempFileQuietly } from "./skiaDataLoader";
+import { writeTempJpeg } from "./tempJpegFile";
 
 const MLKIT_PROXY_MAX_DIM = 640;
 
@@ -26,6 +29,8 @@ export async function detectFaceViaUprightProxy(
   srcH: number,
   flipHorizontal: boolean,
 ): Promise<DetectedFaceLandmarks | null> {
+  // Avoid resizing, encoding and disk I/O in binaries without ML Kit.
+  if (!isMlKitFaceDetectorAvailable()) return null;
   const proxyScale = Math.min(1, MLKIT_PROXY_MAX_DIM / Math.max(srcW, srcH));
   const proxyW = Math.max(1, Math.round(srcW * proxyScale));
   const proxyH = Math.max(1, Math.round(srcH * proxyScale));
@@ -54,10 +59,7 @@ export async function detectFaceViaUprightProxy(
     proxySnap = proxySurface.makeImageSnapshot();
     const bytes = proxySnap.encodeToBytes(ImageFormat.JPEG, 88);
     if (!bytes?.length) return null;
-    const proxyFile = new File(Paths.cache, `mlkit_proxy_${Date.now()}.jpg`);
-    proxyFile.create({ intermediates: true, overwrite: true });
-    await proxyFile.write(bytes);
-    proxyUri = proxyFile.uri;
+    proxyUri = await writeTempJpeg(bytes, "mlkit_proxy");
     return detectFaceInPhotoWithMlKit(proxyUri, flipHorizontal);
   } catch (error) {
     console.warn("ML Kit upright proxy detection:", error);

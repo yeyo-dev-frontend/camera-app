@@ -2,7 +2,7 @@ import React from "react";
 
 import { MONO_FONT_STYLE } from "../../../constants/shadows";
 import type { VideoEffect } from "../../../types/camera";
-import { Box } from "../../atoms";
+import { Box, Paragraph } from "../../atoms";
 import { TapeReadout } from "../../molecules/video-controls/TapeReadout";
 import { VideoHudButton } from "../../molecules/video-controls/VideoHudButton";
 
@@ -40,6 +40,19 @@ function VideoHudImpl({
         muted={muted}
         active={active}
       />
+      <Box
+        pointerEvents="none"
+        className="absolute bottom-[70px] left-[18px] right-[18px] items-center"
+      >
+        <Paragraph
+          style={MONO_FONT_STYLE}
+          className="text-[10px] text-[#d4d4d8] bg-black/60 px-2 py-1 rounded-[3px]"
+        >
+          {effect === "night"
+            ? "VISIÓN NOCTURNA EN EL VIDEO GUARDADO"
+            : "VHS SOLO EN EL VISOR · SE GUARDA EL ORIGINAL"}
+        </Paragraph>
+      </Box>
       <Box
         style={MONO_FONT_STYLE}
         className="absolute bottom-[18px] left-[18px] right-[18px] flex-row justify-between items-center gap-[6px]"

@@ -30,6 +30,20 @@ export const HORROR_ASSETS: HorrorAssetsMap = {
   faceWraith: require("../../assets/horror-face-wraith.png"),
 };
 
+export interface HorrorFontAssetsMap {
+  readonly monoRegular: number;
+  readonly monoMedium: number;
+  readonly sansRegular: number;
+  readonly sansBold: number;
+}
+
+export const HORROR_FONT_ASSETS: HorrorFontAssetsMap = {
+  monoRegular: require("../../assets/fonts/jetbrains_mono_regular.ttf"),
+  monoMedium: require("../../assets/fonts/jetbrains_mono_medium.ttf"),
+  sansRegular: require("../../assets/fonts/inter_regular.ttf"),
+  sansBold: require("../../assets/fonts/inter_bold.ttf"),
+};
+
 export const CAMERA_MODES: {
   readonly PICTURE: CameraMode;
   readonly VIDEO: CameraMode;

@@ -98,8 +98,8 @@ export function drawAlignedMultiplyTexture(
     texH,
   );
 
+  canvas.save();
   try {
-    canvas.save();
     canvas.translate(eyeMidX, eyeMidY);
     canvas.rotate(angleDeg, 0, 0);
     canvas.scale(scaleX, scaleY);
@@ -115,8 +115,8 @@ export function drawAlignedMultiplyTexture(
       MipmapMode.None,
       paint,
     );
-    canvas.restore();
   } finally {
+    canvas.restore();
     src.dispose();
     dst.dispose();
   }

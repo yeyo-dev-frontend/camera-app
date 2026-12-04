@@ -4,7 +4,7 @@ import {
   type SkImage,
   type SkSurface,
 } from "@shopify/react-native-skia";
-import { File, Paths } from "expo-file-system";
+import { writeTempJpeg } from "./tempJpegFile";
 
 export function createBestEffortSurface(outW: number, outH: number): SkSurface {
   let surface: SkSurface | null | undefined;
@@ -35,10 +35,7 @@ export async function encodeSurfaceToTempJpeg(
     if (!encoded?.length) {
       throw new Error("No se pudo procesar el filtro de la foto.");
     }
-    const outFile = new File(Paths.cache, `dark_${filterId}_${Date.now()}.jpg`);
-    outFile.create({ intermediates: true, overwrite: true });
-    await outFile.write(encoded);
-    return outFile.uri;
+    return await writeTempJpeg(encoded, `dark_${filterId}`);
   } finally {
     if (rasterSnapshot && rasterSnapshot !== rawSnapshot) {
       rasterSnapshot.dispose();

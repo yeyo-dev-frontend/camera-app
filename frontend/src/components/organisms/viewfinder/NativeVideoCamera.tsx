@@ -3,6 +3,10 @@ import { StyleSheet } from "react-native";
 import { Camera } from "react-native-vision-camera";
 
 import { useNativeVideoSession } from "../../../hooks/camera-video/useNativeVideoSession";
+import {
+  VIDEO_FRAME_RATE,
+  type VideoQuality,
+} from "../../../services/video/videoCapturePolicy";
 import type {
   CameraControllerHandle,
   CameraFacing,
@@ -12,6 +16,7 @@ export interface NativeVideoCameraProps {
   readonly cameraRef: RefObject<CameraControllerHandle | null>;
   readonly facing: CameraFacing;
   readonly muted: boolean;
+  readonly quality?: VideoQuality;
   readonly mirrorFront: boolean;
   readonly enableTorch: boolean;
   readonly zoom: number;
@@ -25,6 +30,7 @@ export function NativeVideoCamera({
   cameraRef,
   facing,
   muted,
+  quality = "1080p",
   mirrorFront,
   enableTorch,
   zoom,
@@ -38,6 +44,7 @@ export function NativeVideoCamera({
       cameraRef,
       facing,
       muted,
+      quality,
       enableTorch,
       zoom,
       exposureBias,
@@ -53,6 +60,7 @@ export function NativeVideoCamera({
       device={facing}
       isActive
       outputs={outputs}
+      constraints={VIDEO_CONSTRAINTS}
       orientationSource="interface"
       resizeMode="cover"
       mirrorMode={facing === "front" && mirrorFront ? "on" : "off"}
@@ -62,3 +70,5 @@ export function NativeVideoCamera({
     />
   );
 }
+
+const VIDEO_CONSTRAINTS = [{ fps: VIDEO_FRAME_RATE }];

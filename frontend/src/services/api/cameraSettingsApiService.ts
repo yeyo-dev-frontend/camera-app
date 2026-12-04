@@ -5,6 +5,7 @@ import type {
   SceneProfile,
 } from "../../types/camera";
 import { fetchJsonWithTimeout } from "./httpClient";
+import { createSettingsSyncQueue } from "./settingsSyncQueue";
 
 export interface CameraSettingsApiResponse {
   readonly settings?: RemoteCameraSettings | null;
@@ -28,18 +29,18 @@ export async function fetchCameraSettings(): Promise<CameraSettingsResponse> {
   }
 }
 
-export async function syncCameraSettings(
+const enqueueSettings = createSettingsSyncQueue<
+  RemoteCameraSettings,
+  CameraSettingsApiResponse
+>((partialSettings) =>
+  fetchJsonWithTimeout<CameraSettingsApiResponse>("/api/camera-settings", {
+    method: "PUT",
+    body: JSON.stringify(partialSettings),
+  }),
+);
+
+export function syncCameraSettings(
   partialSettings: RemoteCameraSettings = {},
 ): Promise<CameraSettingsApiResponse | null> {
-  try {
-    return await fetchJsonWithTimeout<CameraSettingsApiResponse>(
-      "/api/camera-settings",
-      {
-        method: "PUT",
-        body: JSON.stringify(partialSettings),
-      },
-    );
-  } catch {
-    return null;
-  }
+  return enqueueSettings(partialSettings);
 }

@@ -53,3 +53,68 @@ test("duplicate starts are rejected without replacing the original recording", a
   await bridge.stopRecording();
   assert.deepEqual(await video, { uri: "file:///cache/video.mp4" });
 });
+
+test("native recorder is released only after stop settles and never cancelled", async () => {
+  let finish!: (path: string) => void;
+  let releaseStop!: () => void;
+  let disposed = 0;
+  const bridge = createVideoRecorderBridge(async () => ({
+    startRecording: async (callback) => {
+      finish = callback;
+    },
+    stopRecording: () =>
+      new Promise<void>((resolve) => {
+        finish("/cache/video.mp4");
+        releaseStop = resolve;
+      }),
+    dispose: () => {
+      disposed += 1;
+    },
+  }));
+  const result = bridge.recordAsync();
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  const stop = bridge.stopRecording();
+  assert.deepEqual(await result, { uri: "file:///cache/video.mp4" });
+  assert.equal(disposed, 0);
+  releaseStop();
+  await stop;
+  assert.equal(disposed, 1);
+  await bridge.stopRecording();
+  assert.equal(disposed, 1);
+});
+
+test("stop errors reject the result, release native resources and allow retry", async () => {
+  let disposed = 0;
+  const bridge = createVideoRecorderBridge(async () => ({
+    startRecording: async () => {},
+    stopRecording: async () => {
+      throw new Error("encoder stopped");
+    },
+    dispose: () => {
+      disposed += 1;
+    },
+  }));
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const result = bridge.recordAsync();
+    const failure = assert.rejects(result, /encoder stopped/);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    await bridge.stopRecording();
+    await failure;
+  }
+  assert.equal(disposed, 2);
+});
+
+test("a missing result path rejects with a useful error and disposes once", async () => {
+  let disposed = 0;
+  const bridge = createVideoRecorderBridge(async () => ({
+    startRecording: async (finish) => {
+      finish("");
+    },
+    stopRecording: async () => {},
+    dispose: () => {
+      disposed += 1;
+    },
+  }));
+  await assert.rejects(bridge.recordAsync(), /no generó un archivo/);
+  assert.equal(disposed, 1);
+});

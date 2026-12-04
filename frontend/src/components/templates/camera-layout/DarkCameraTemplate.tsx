@@ -9,6 +9,7 @@ import type {
   CameraControllerState,
 } from "../../../types/camera";
 import { Box } from "../../atoms";
+import { CaptureProgress } from "../../molecules/viewfinder-status/CaptureProgress";
 import { HorrorBackdrop } from "../../organisms/backdrop/HorrorBackdrop";
 import { BottomCameraControls } from "../../organisms/bottom-controls/BottomCameraControls";
 import { DarkSettingsModal } from "../../organisms/modals/DarkSettingsModal";
@@ -45,6 +46,8 @@ function DarkCameraTemplateImpl({
           cameraRef={cameraRef}
           facing={state.facing}
           mode={state.mode}
+          photoQuality={state.photoQuality}
+          videoQuality={state.videoQuality}
           flash={state.flash}
           enableTorch={state.enableTorch}
           zoom={state.zoom}
@@ -90,6 +93,7 @@ function DarkCameraTemplateImpl({
           onToggleVideo={actions.toggleVideoRecording}
           recordPulseAnim={animations.recordPulseAnim}
         />
+        <CaptureProgress phase={state.capturePhase} />
       </SafeAreaView>
       <DarkSettingsModal
         visible={state.settingsVisible}
@@ -102,6 +106,8 @@ function DarkCameraTemplateImpl({
         setTimerSeconds={actions.setTimerSeconds}
         photoQuality={state.photoQuality}
         setPhotoQuality={actions.setPhotoQuality}
+        videoQuality={state.videoQuality}
+        setVideoQuality={actions.setVideoQuality}
         filterCollection={state.filterCollection}
         onSelectFilterCollection={actions.selectFilterCollection}
         showFilterBar={state.showFilterBar}

@@ -31,7 +31,9 @@ export async function readSkDataFromUri(uri: string): Promise<SkData> {
   throw new Error("No se pudo leer el archivo de imagen.");
 }
 
-async function loadBundledSkImage(moduleId: number): Promise<SkImage | null> {
+export async function loadBundledSkImage(
+  moduleId: number,
+): Promise<SkImage | null> {
   let data: SkData | null = null;
   try {
     const asset = Asset.fromModule(moduleId);

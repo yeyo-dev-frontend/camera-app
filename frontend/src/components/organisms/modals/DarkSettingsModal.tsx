@@ -1,3 +1,7 @@
+import {
+  VIDEO_QUALITY_OPTIONS,
+  type VideoQuality,
+} from "../../../services/video/videoCapturePolicy";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useCallback, useMemo } from "react";
 import { Modal, ScrollView } from "react-native";
@@ -40,6 +44,8 @@ export interface DarkSettingsModalProps {
   readonly setEnableTorch: (value: boolean) => void;
   readonly timerSeconds: TimerSeconds;
   readonly setTimerSeconds: (value: TimerSeconds) => void;
+  readonly videoQuality: VideoQuality;
+  readonly setVideoQuality: (value: VideoQuality) => void;
   readonly photoQuality: PhotoQuality;
   readonly setPhotoQuality: (value: PhotoQuality) => void;
   readonly filterCollection: FilterCollectionKey;
@@ -66,6 +72,8 @@ function DarkSettingsModalImpl({
   setEnableTorch,
   timerSeconds,
   setTimerSeconds,
+  videoQuality,
+  setVideoQuality,
   photoQuality,
   setPhotoQuality,
   filterCollection,
@@ -182,6 +190,12 @@ function DarkSettingsModalImpl({
                 options={PHOTO_QUALITY_OPTIONS}
                 value={photoQuality}
                 onSelect={setPhotoQuality}
+              />
+              <SegmentedOptionRow<VideoQuality>
+                title="CALIDAD DE VIDEO"
+                options={VIDEO_QUALITY_OPTIONS}
+                value={videoQuality}
+                onSelect={setVideoQuality}
               />
               <SettingToggleItem
                 title="Voltear Selfie"

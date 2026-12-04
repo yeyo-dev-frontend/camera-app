@@ -35,9 +35,21 @@ export function buildPhotoCaptureFeedback(params: {
   readonly filterName: string;
   readonly filterIntensity: number;
   readonly faceEffect: FaceEffectMode;
+  readonly faceEffectApplied: boolean;
 }): { readonly captureLabel: string; readonly toastMessage: string } {
   const { filterId, filterName, filterIntensity, faceEffect } = params;
-  const faceLabel = getFaceEffectLabel(faceEffect);
+  const faceLabel = params.faceEffectApplied
+    ? getFaceEffectLabel(faceEffect)
+    : null;
+  if (faceEffect !== "off" && !params.faceEffectApplied) {
+    return {
+      captureLabel:
+        filterId === "original"
+          ? filterName
+          : `${filterName} ${Math.round(filterIntensity * 100)}%`,
+      toastMessage: "FOTO GUARDADA SIN EFECTO FACIAL: NO SE DETECTÓ ROSTRO",
+    };
+  }
 
   if (filterId === "original") {
     return {

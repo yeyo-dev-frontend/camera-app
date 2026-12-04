@@ -32,6 +32,8 @@ function clampNumber(
   max: number,
   fallback: number,
 ): number {
+  // Accept numeric inputs and numeric strings, never invoke user object coercion.
+  if (typeof value !== "number" && typeof value !== "string") return fallback;
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) return fallback;
   return Math.min(max, Math.max(min, parsed));

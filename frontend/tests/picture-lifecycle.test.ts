@@ -128,3 +128,36 @@ test("tolerates native dispose errors without crashing the camera loop", () => {
   assert.doesNotThrow(() => controller.present(makePicture("ok3")));
   assert.equal(faulty.disposeCount, 1);
 });
+
+test("effect setup after cleanup reactivates preview and cancels disposal", () => {
+  const empty = makePicture("empty");
+  let current = empty;
+  let cleanup: (() => void) | undefined;
+  let cancellations = 0;
+  const controller = createPictureLifecycleController({
+    empty,
+    getCurrent: () => current,
+    setCurrent: (next) => {
+      current = next;
+    },
+    scheduleTimer: (fn) => {
+      cleanup = fn;
+      return 1 as unknown as ReturnType<typeof setTimeout>;
+    },
+    cancelTimer: () => {
+      cancellations++;
+    },
+  });
+  controller.mount();
+  controller.present(makePicture("first"));
+  controller.unmount();
+  controller.mount();
+  assert.equal(cancellations, 1);
+  // A timer already queued on the event loop must also be harmless.
+  cleanup?.();
+  const next = makePicture("next");
+  controller.present(next);
+  assert.equal(current, next);
+  assert.equal(next.disposeCount, 0);
+  assert.equal(empty.disposeCount, 0);
+});

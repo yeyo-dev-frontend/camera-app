@@ -1,0 +1,70 @@
+import { getFilterById } from "../../constants/filters";
+import type {
+  CameraCaptureResult,
+  CapturedPhotoInfo,
+} from "../../types/camera";
+import { buildPhotoCaptureFeedback } from "../../utils/faceEffectLabels";
+import { measureCaptureStage } from "../captureTiming";
+import { saveMediaToGallery } from "../media-library/mediaLibraryService";
+import { deleteTempFileQuietly } from "../skia-photo/skiaDataLoader";
+import {
+  applyDarkFilterToPhoto,
+  type ApplyDarkFilterOptions,
+} from "../skia-photo/skiaFilterService";
+import { saveCapturedPhoto } from "./saveCapturedPhoto";
+
+export async function processCapturedPhoto(
+  photo: CameraCaptureResult,
+  options: Omit<
+    ApplyDarkFilterOptions,
+    "photoUri" | "flipHorizontal" | "fallbackFace"
+  >,
+  onPhase: (phase: "processing" | "saving") => void,
+): Promise<{ photo: CapturedPhotoInfo; message: string }> {
+  let faceEffectApplied = false;
+  const { uri, filterError } = await saveCapturedPhoto(photo.uri, {
+    process: async () => {
+      onPhase("processing");
+      const processed = await measureCaptureStage("photo.filter", () =>
+        applyDarkFilterToPhoto({
+          ...options,
+          photoUri: photo.uri,
+          flipHorizontal: photo.flipHorizontal ?? false,
+          fallbackFace: photo.liveFace ?? null,
+        }),
+      );
+      faceEffectApplied = processed.faceEffectApplied;
+      return processed.uri;
+    },
+    save: (output) => {
+      onPhase("saving");
+      return measureCaptureStage("photo.gallery", () =>
+        saveMediaToGallery(output),
+      );
+    },
+    deleteTemp: deleteTempFileQuietly,
+  });
+  if (filterError) console.error("Photo filter:", filterError);
+  const filterId = filterError ? "original" : options.filterId;
+  const intensity = filterError ? 0 : (options.intensity ?? 1);
+  const { captureLabel, toastMessage } = buildPhotoCaptureFeedback({
+    filterId,
+    filterName: getFilterById(filterId).name,
+    filterIntensity: intensity,
+    faceEffect: filterError ? "off" : (options.faceEffect ?? "off"),
+    faceEffectApplied: !filterError && faceEffectApplied,
+  });
+  return {
+    photo: {
+      uri,
+      filterId,
+      intensity,
+      showParanormalOverlay:
+        !filterError && (options.showParanormalOverlay ?? true),
+      filterName: captureLabel,
+    },
+    message: filterError
+      ? "FALLÓ EL EFECTO: FOTO ORIGINAL GUARDADA"
+      : toastMessage,
+  };
+}
