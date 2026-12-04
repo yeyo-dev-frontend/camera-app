@@ -1,4 +1,6 @@
-export type VideoQuality = "720p" | "1080p";
+import type { VideoQuality } from "../../types/camera";
+
+export type { VideoQuality };
 
 export const VIDEO_QUALITY_OPTIONS = [
   { key: "720p", label: "720p · RÁPIDO" },

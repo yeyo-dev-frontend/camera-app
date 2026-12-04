@@ -3,16 +3,13 @@ import { Alert } from "react-native";
 
 import { analyzeCaptureWithBackend } from "../../services/api/paranormalApiService";
 import { hapticsService } from "../../services/haptics/hapticsService";
-import type { ParanormalReport } from "../../types/paranormal";
+import type {
+  CaptureSpectralScanParams,
+  ParanormalReport,
+} from "../../types/paranormal";
 import { useEvidenceCardActions } from "./useEvidenceCardActions";
 
-export interface UseCaptureSpectralScanParams {
-  readonly photoUri?: string | null;
-  readonly filterId: string;
-  readonly filterName: string;
-  readonly intensity: number;
-  readonly showParanormalOverlay: boolean;
-}
+export type UseCaptureSpectralScanParams = CaptureSpectralScanParams;
 
 export interface UseCaptureSpectralScanResult {
   readonly report: ParanormalReport | null;

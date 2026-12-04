@@ -87,6 +87,12 @@ class HorrorShareModule : Module() {
         pendingPromise = null
       }
     }
+
+    OnDestroy {
+      val orphaned = pendingPromise
+      pendingPromise = null
+      orphaned?.reject("E_CANCELLED", "La acción de compartir fue interrumpida.", null)
+    }
   }
 
   companion object {

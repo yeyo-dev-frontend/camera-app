@@ -49,3 +49,11 @@ export interface AnalyzeCaptureRequest {
   readonly showParanormalOverlay?: boolean;
   readonly report?: ParanormalReport | null;
 }
+
+export interface CaptureSpectralScanParams {
+  readonly photoUri?: string | null;
+  readonly filterId: string;
+  readonly filterName: string;
+  readonly intensity: number;
+  readonly showParanormalOverlay: boolean;
+}

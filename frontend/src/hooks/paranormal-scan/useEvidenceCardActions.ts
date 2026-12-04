@@ -14,13 +14,15 @@ import {
   SharingUnavailableError,
 } from "../../services/sharing/shareHorrorCard";
 import { deleteTempFileQuietly } from "../../services/skia-photo/skiaDataLoader";
-import type { ParanormalReport } from "../../types/paranormal";
-import type { UseCaptureSpectralScanParams } from "./useCaptureSpectralScan";
+import type {
+  CaptureSpectralScanParams,
+  ParanormalReport,
+} from "../../types/paranormal";
 
 type CardAction = "preview" | "save" | "share";
 
 export function useEvidenceCardActions(
-  params: UseCaptureSpectralScanParams,
+  params: CaptureSpectralScanParams,
   report: ParanormalReport | null,
 ) {
   const { photoUri, filterName, intensity } = params;

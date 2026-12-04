@@ -10,11 +10,10 @@ import {
 import { drawHorrorCardBackdrop } from "./horrorCardBackdrop.ts";
 import { drawHorrorCardBordersAndBlood } from "./horrorCardBordersAndBlood.ts";
 import {
-  drawHorrorCardHeader,
   drawHorrorDossierVerdictAndFooter,
   drawHorrorTelemetryStrip,
-  type DossierFonts,
 } from "./horrorCardDossierBody.ts";
+import { drawHorrorCardHeader, type DossierFonts } from "./horrorCardHeader.ts";
 import { drawHorrorPhotoFrame } from "./horrorCardPhotoFrame.ts";
 import type {
   HorrorCardAssets,

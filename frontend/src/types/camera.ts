@@ -1,14 +1,13 @@
-import type { VideoQuality } from "../services/video/videoCapturePolicy";
-import type { CapturePhase } from "./capture";
 import type { RefObject } from "react";
 import type { Animated } from "react-native";
 
+import type { CapturePhase } from "./capture";
+import type { DetectedFaceLandmarks, FaceEffectMode } from "./faceDetection";
 import type {
   FilterCollectionKey,
   FilterPreset,
   ResolvedFilter,
 } from "./filters";
-import type { DetectedFaceLandmarks, FaceEffectMode } from "./faceDetection";
 import type { ParanormalPhase } from "./paranormal";
 
 export type { FaceEffectMode };
@@ -19,6 +18,7 @@ export type FlashMode = "off" | "on" | "auto";
 export type TimerSeconds = 0 | 3 | 5;
 export type PhotoQuality = "standard" | "high" | "max";
 export type VideoEffect = "vhs" | "night";
+export type VideoQuality = "720p" | "1080p";
 export type CameraOrientation = "up" | "down" | "left" | "right";
 
 export interface SegmentedOption<T = string | number> {
