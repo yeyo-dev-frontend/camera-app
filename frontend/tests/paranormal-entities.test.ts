@@ -59,15 +59,15 @@ function makeFace(
     bounds: { x, y, width, height },
     leftEye: { x: cx - width * 0.2, y: cy - height * 0.14 },
     rightEye: { x: cx + width * 0.2, y: cy - height * 0.14 },
-    noseBase: { x: cx, y: cy + height * 0.04 },
     mouth: {
-      center: { x: cx, y: cy + height * 0.25 },
-      left: { x: cx - width * 0.18, y: cy + height * 0.25 },
-      right: { x: cx + width * 0.18, y: cy + height * 0.25 },
+      x: cx,
+      y: cy + height * 0.25,
       width: width * 0.36,
+      openness: 0.2,
     },
-    rollDeg: 0,
-    yawDeg: 0,
+    rollAngle: 0,
+    eyesClosed: false,
+    confidence: 1,
   };
 }
 

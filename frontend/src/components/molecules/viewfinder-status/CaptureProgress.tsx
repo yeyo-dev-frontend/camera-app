@@ -1,4 +1,3 @@
-import React from "react";
 import { useBackgroundCaptureCount } from "../../../hooks/camera-controller/useBackgroundCaptureCount";
 import type { CapturePhase } from "../../../types/capture";
 import { Box, Paragraph } from "../../atoms";

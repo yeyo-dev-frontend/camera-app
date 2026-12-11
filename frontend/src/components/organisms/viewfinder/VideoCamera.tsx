@@ -1,5 +1,5 @@
 import { CameraView } from "expo-camera";
-import React, {
+import {
   useCallback,
   useState,
   type ComponentType,

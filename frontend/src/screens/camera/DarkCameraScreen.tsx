@@ -1,5 +1,3 @@
-import React from "react";
-
 import { PermissionGate } from "../../components/organisms/permissions/PermissionGate";
 import { DarkCameraTemplate } from "../../components/templates/camera-layout/DarkCameraTemplate";
 import { useCameraController } from "../../hooks/camera-controller/useCameraController";

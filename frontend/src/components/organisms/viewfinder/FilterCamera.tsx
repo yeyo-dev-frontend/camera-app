@@ -1,5 +1,5 @@
 import Constants from "expo-constants";
-import React, { type ComponentType } from "react";
+import type { ComponentType } from "react";
 import { Platform } from "react-native";
 
 import { CameraStatusMessage } from "../../molecules/viewfinder-status/CameraStatusMessage";

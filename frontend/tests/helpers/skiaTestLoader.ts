@@ -104,19 +104,22 @@ export function hydrateWorkletExport<T>(
     }
     if (hydrated.has(entry as object)) return hydrated.get(entry as object);
 
-    const fn = entry as {
-      __initData?: { code?: string };
-      __closure?: unknown[];
-    };
-    if (typeof fn === "function" && fn.__initData?.code) {
-      const compiled = new Function(`return ${fn.__initData.code}`)();
-      const ctx: { __closure: unknown[] } = { __closure: [] };
-      const wrapped = function (...args: unknown[]) {
-        return compiled.apply(ctx, args);
+    if (typeof entry === "function") {
+      const fn = entry as ((...args: unknown[]) => unknown) & {
+        __initData?: { code?: string };
+        __closure?: unknown[];
       };
-      hydrated.set(fn, wrapped);
-      ctx.__closure = (fn.__closure ?? []).map(hydrate);
-      return wrapped;
+      if (fn.__initData?.code) {
+        const compiled = new Function(`return ${fn.__initData.code}`)();
+        const ctx: { __closure: unknown[] } = { __closure: [] };
+        const wrapped = function (...args: unknown[]) {
+          return compiled.apply(ctx, args);
+        };
+        hydrated.set(fn, wrapped);
+        ctx.__closure = (fn.__closure ?? []).map(hydrate);
+        return wrapped;
+      }
+      return entry;
     }
 
     if (typeof entry === "object" && localModules.has(entry as object)) {

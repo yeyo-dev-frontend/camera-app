@@ -407,13 +407,15 @@ test("failed face texture and eye rendering always restore the canvas transform"
   const rect = Skia.XYWHRect(0, 0, 1, 1);
   const image = { width: () => 512, height: () => 512 } as unknown as SkImage;
   try {
+    const possessedAnchor = TEXTURE_ANCHORS.possessed;
+    assert.ok(possessedAnchor);
     assert.throws(
       () =>
         drawAlignedMultiplyTexture(
           canvas,
           paint,
           image,
-          TEXTURE_ANCHORS.possessed,
+          possessedAnchor,
           20,
           20,
           50,

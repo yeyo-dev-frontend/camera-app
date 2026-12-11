@@ -1,7 +1,6 @@
 import "./global.css";
 import "./src/config/nativewindInterop";
 
-import React from "react";
 import type { ViewStyle } from "react-native";
 import {
   SafeAreaProvider,
