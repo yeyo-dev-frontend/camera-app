@@ -12,7 +12,12 @@ import { Box, IconGear } from "../../atoms";
 import { TopActionButton } from "../../molecules/top-action/TopActionButton";
 import { TopToggleButton } from "../../molecules/top-action/TopToggleButton";
 
-const LIGHTING_CYCLE: readonly LightingMode[] = ["off", "auto", "flash", "torch"];
+const LIGHTING_CYCLE: readonly LightingMode[] = [
+  "off",
+  "auto",
+  "flash",
+  "torch",
+];
 const LIGHTING_ICONS = {
   off: "flash-off-outline",
   auto: "flash-outline",

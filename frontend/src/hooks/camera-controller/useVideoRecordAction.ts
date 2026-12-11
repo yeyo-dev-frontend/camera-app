@@ -89,7 +89,9 @@ export function useVideoRecordAction({
           ensureNightshotAvailable();
         } catch (error) {
           showToast(
-            error instanceof Error ? error.message : "OJOS DE LA NOCHE NO DISPONIBLE",
+            error instanceof Error
+              ? error.message
+              : "OJOS DE LA NOCHE NO DISPONIBLE",
           );
           return;
         }
@@ -129,7 +131,8 @@ export function useVideoRecordAction({
       setIsBusy(true);
       setIsRecording(false);
       if (video?.uri) {
-        if (videoEffect === "night") showToast("ABRIENDO LOS OJOS DE LA NOCHE…");
+        if (videoEffect === "night")
+          showToast("ABRIENDO LOS OJOS DE LA NOCHE…");
         const { filterError } = await processRecordedVideo(
           video.uri,
           videoEffect,

@@ -63,12 +63,7 @@ export interface CameraViewfinderProps {
 }
 
 function CameraViewfinderImpl(props: CameraViewfinderProps) {
-  const {
-    mode,
-    previewModalVisible,
-    isRecording,
-    isBusy,
-  } = props;
+  const { mode, previewModalVisible, isRecording, isBusy } = props;
   const {
     zoom,
     exposureBias,
