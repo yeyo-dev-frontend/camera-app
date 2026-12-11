@@ -20,6 +20,15 @@ import {
 import { useAndroidPictureState } from "./useAndroidPictureState";
 
 const FRAME_TARGET_RESOLUTION = { width: 640, height: 480 };
+// The preview does not need more than ~24 filtered frames per second. Dropping
+// the extra frames before copying their pixels cuts CPU/GPU load (and heat)
+// on mid/low-end phones that deliver 30 FPS or more.
+const LIVE_PREVIEW_MAX_FPS = 24;
+const MIN_FRAME_INTERVAL_MS = 1000 / LIVE_PREVIEW_MAX_FPS - 2;
+
+declare global {
+  var __darkLastLiveFrameAt: number | undefined;
+}
 
 export interface AndroidFrameMeta {
   readonly orientation: string;
@@ -69,6 +78,13 @@ export function useAndroidFrameProcessor(
         frame.dispose();
         return;
       }
+      const now = Date.now();
+      const last = globalThis.__darkLastLiveFrameAt ?? 0;
+      if (now - last < MIN_FRAME_INTERVAL_MS) {
+        frame.dispose();
+        return;
+      }
+      globalThis.__darkLastLiveFrameAt = now;
       drawAndroidFrame(frame, layout, renderFrame, pending, present);
     },
     [metaSync, sizeSync, pending, renderFrame, present],
