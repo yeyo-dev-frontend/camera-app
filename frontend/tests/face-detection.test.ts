@@ -546,3 +546,30 @@ test("every mask (including demon, skull and faceless) warps and draws on a face
     });
   }
 });
+
+test("face outline profile follows the detected contour", async () => {
+  const { loadSkiaModule } = await import("./helpers/skiaTestLoader.ts");
+  const { computeFaceOutlineProfile, FACE_OUTLINE_SAMPLES } = loadSkiaModule<{
+    computeFaceOutlineProfile: (
+      c: { x: number; y: number }[] | undefined,
+      w: number,
+      h: number,
+    ) => { cx: number; cy: number; radii: number[] } | null;
+    FACE_OUTLINE_SAMPLES: number;
+  }>(
+    new URL(
+      "../src/services/face-detection/faceHorrorShader.ts",
+      import.meta.url,
+    ),
+  ).exports;
+  const circle = Array.from({ length: 36 }, (_, i) => {
+    const a = (i / 36) * Math.PI * 2;
+    return { x: 0.5 + Math.cos(a) * 0.2, y: 0.5 + Math.sin(a) * 0.2 };
+  });
+  const profile = computeFaceOutlineProfile(circle, 100, 100);
+  assert.ok(profile);
+  assert.equal(profile.radii.length, FACE_OUTLINE_SAMPLES);
+  assert.ok(Math.abs(profile.cx - 50) < 0.5 && Math.abs(profile.cy - 50) < 0.5);
+  for (const r of profile.radii) assert.ok(r > 19 && r <= 20.01, `radius ${r}`);
+  assert.equal(computeFaceOutlineProfile(undefined, 100, 100), null);
+});
