@@ -8,7 +8,7 @@ import { VideoHudButton } from "../../molecules/video-controls/VideoHudButton";
 
 const EFFECT_OPTIONS: readonly [VideoEffect, string][] = [
   ["vhs", "VHS"],
-  ["night", "VISIÓN NOCTURNA"],
+  ["night", "OJOS DE LA NOCHE"],
 ];
 
 export interface VideoHudProps {
@@ -49,7 +49,7 @@ function VideoHudImpl({
           className="text-[10px] text-[#d4d4d8] bg-black/60 px-2 py-1 rounded-[3px]"
         >
           {effect === "night"
-            ? "VISIÓN NOCTURNA EN EL VIDEO GUARDADO"
+            ? "OJOS DE LA NOCHE EN EL VIDEO GUARDADO"
             : "VHS SOLO EN EL VISOR · SE GUARDA EL ORIGINAL"}
         </Paragraph>
       </Box>
@@ -67,7 +67,7 @@ function VideoHudImpl({
           />
         ))}
         <VideoHudButton
-          label={muted ? "MIC OFF" : "MIC ON"}
+          label={muted ? "SILENCIO" : "VOCES ON"}
           accessibilityLabel={
             muted ? "Activar micrófono" : "Silenciar micrófono"
           }

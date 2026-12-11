@@ -37,7 +37,7 @@ async function runShutterCountdown(
   showToast: (message: string) => void,
 ): Promise<void> {
   for (let remaining = seconds; remaining > 0; remaining -= 1) {
-    showToast(`DISPARO EN ${remaining}S`);
+    showToast(`ALGO APARECERÁ EN ${remaining}…`);
     hapticsService.selection();
     await new Promise((r) => setTimeout(r, 1000));
   }
@@ -118,7 +118,7 @@ export function usePhotoCaptureAction({
       showToast(result.message);
     } catch (error) {
       console.error("Error al tomar la foto:", error);
-      showToast("ERROR AL CAPTURAR IMAGEN");
+      showToast("EL ESPÍRITU ESCAPÓ: INTÉNTALO DE NUEVO");
     } finally {
       runtimeRef.current.isBusy = false;
       setIsBusy(false);

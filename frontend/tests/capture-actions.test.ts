@@ -316,7 +316,7 @@ test("Nightshot fallback reports the saved original and releases the capture gua
   assert.equal(state.runtimeRef.current.isRecording, false);
   assert.equal(
     state.messages.at(-1),
-    "FALLÓ NIGHTSHOT: ORIGINAL GUARDADO SIN FILTRO",
+    "LOS OJOS DE LA NOCHE FALLARON: SE GUARDÓ EL VIDEO ORIGINAL",
   );
 });
 
@@ -344,5 +344,5 @@ test("video gallery errors release the guard without announcing a successful sav
   assert.equal(state.runtimeRef.current.isBusy, false);
   assert.equal(state.runtimeRef.current.isRecording, false);
   assert.equal(state.phases.at(-1), "idle");
-  assert.deepEqual(state.messages, ["ERROR AL GRABAR VIDEO"]);
+  assert.deepEqual(state.messages, ["LA GRABACIÓN SE PERDIÓ EN LA NIEBLA: INTÉNTALO DE NUEVO"]);
 });

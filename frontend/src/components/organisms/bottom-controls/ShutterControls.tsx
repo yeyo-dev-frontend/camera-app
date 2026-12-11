@@ -28,7 +28,7 @@ function ShutterControlsImpl({
   const videoIsPrimary = mode === CAMERA_MODES.VIDEO || isRecording;
 
   return (
-    <Box className="w-full h-[112px] mt-2 items-center justify-center">
+    <Box className="flex-1 h-[112px] mt-2 items-center justify-center">
       {[CAMERA_MODES.PICTURE, CAMERA_MODES.VIDEO].map((buttonMode) => {
         const isVideo = buttonMode === CAMERA_MODES.VIDEO;
         return (

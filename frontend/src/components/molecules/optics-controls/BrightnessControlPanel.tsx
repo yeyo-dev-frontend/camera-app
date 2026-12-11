@@ -36,7 +36,7 @@ function BrightnessControlPanelImpl({
     exposureBias > 0 ? `+${exposureBias.toFixed(1)}` : exposureBias.toFixed(1);
 
   return (
-    <OpticsPopoverContainer title={`EXPOSICIÓN · ${formattedEv} EV`}>
+    <OpticsPopoverContainer title={`LUZ INVOCADA · ${formattedEv}`}>
       <Btn
         disabled={disabled || exposureBias <= MIN_EXPOSURE_BIAS}
         onPress={handleDecrease}

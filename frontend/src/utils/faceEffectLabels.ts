@@ -27,7 +27,7 @@ export function getFaceEffectLabel(mode: FaceEffectMode): string | null {
 }
 
 export function formatFaceEffectBadge(mode: FaceEffectMode): string {
-  return getFaceEffectLabel(mode) ?? "ROSTRO";
+  return getFaceEffectLabel(mode) ?? "MÁSCARA";
 }
 
 export function buildPhotoCaptureFeedback(params: {

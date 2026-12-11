@@ -4,13 +4,13 @@ import { Box, Paragraph } from "../../atoms";
 
 const LABELS: Record<CapturePhase, string | null> = {
   idle: null,
-  preparing: "Preparando cámara…",
-  countdown: "Temporizador activo…",
-  capturing: "Capturando foto…",
+  preparing: "Abriendo el portal…",
+  countdown: "Cuenta del ritual…",
+  capturing: "Atrapando el alma…",
   recording: null,
-  finalizing: "Finalizando video…",
-  processing: "Aplicando efectos…",
-  saving: "Guardando en la galería…",
+  finalizing: "Cerrando la grabación maldita…",
+  processing: "Invocando la maldición…",
+  saving: "Sellando la evidencia…",
 };
 
 export function CaptureProgress({ phase }: { readonly phase: CapturePhase }) {

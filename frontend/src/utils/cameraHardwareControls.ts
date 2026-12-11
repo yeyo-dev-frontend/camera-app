@@ -107,7 +107,7 @@ export function formatZoomLabel(zoom: number): string {
 export function formatExposureLabel(ev: number): string {
   const safe = clampExposureBias(ev);
   const prefix = safe > 0 ? "+" : "";
-  return `${prefix}${safe.toFixed(1)} EV`;
+  return `${prefix}${safe.toFixed(1)}`;
 }
 
 export interface BrightnessPresetOption {
@@ -123,7 +123,7 @@ export const BRIGHTNESS_PRESET_OPTIONS: readonly BrightnessPresetOption[] = [
 
 export function formatBrightnessLabel(ev: number): string {
   const safe = clampExposureBias(ev);
-  if (safe <= -0.3) return "OSCURO";
-  if (safe >= 0.3) return "CLARO";
-  return "NORMAL";
+  if (safe <= -0.3) return "TINIEBLAS";
+  if (safe >= 0.3) return "CLARIDAD";
+  return "PENUMBRA";
 }

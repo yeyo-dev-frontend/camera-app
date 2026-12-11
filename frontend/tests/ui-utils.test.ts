@@ -16,7 +16,7 @@ import {
 test("faceEffectLabels formats badges and capture feedback consistently", () => {
   assert.equal(getFaceEffectLabel("off"), null);
   assert.equal(getFaceEffectLabel("possessed"), "POSEÍDO");
-  assert.equal(formatFaceEffectBadge("off"), "ROSTRO");
+  assert.equal(formatFaceEffectBadge("off"), "MÁSCARA");
   assert.equal(formatFaceEffectBadge("wraith"), "ESPECTRO");
 
   assert.deepEqual(

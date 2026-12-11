@@ -39,7 +39,7 @@ function TapeReadoutImpl({ isRecording, muted, active }: TapeReadoutProps) {
           style={MONO_FONT_STYLE}
           className={`text-[13px] leading-[21px] ${isRecording ? "text-[#ff5364]" : "text-[#e8eed8]"}`}
         >
-          {isRecording ? "● REC" : "STBY"} ▣ [SP]
+          {isRecording ? "● GRABANDO" : "AL ACECHO"} ▣ [SP]
         </Paragraph>
         <Paragraph
           style={MONO_FONT_STYLE}
@@ -65,7 +65,7 @@ function TapeReadoutImpl({ isRecording, muted, active }: TapeReadoutProps) {
           style={MONO_FONT_STYLE}
           className="text-[#dce6cc] text-[9px] leading-[15px]"
         >
-          AUDIO {muted ? "· MUTE" : "· dB"}
+          AUDIO {muted ? "· SIN VOCES" : "· dB"}
         </Paragraph>
         <Box className="flex-row gap-[3px] my-1">
           {SEGMENTS.map((i) => (
