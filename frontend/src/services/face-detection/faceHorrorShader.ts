@@ -29,6 +29,64 @@ const FACE_MODE_CODES: Partial<Record<FaceEffectMode, number>> = {
   faceless: 6,
 };
 
+/** Number of radial samples of the face outline sent to the shader. */
+export const FACE_OUTLINE_SAMPLES = 24;
+
+/**
+ * Turns the ML Kit face contour into a radial profile: for each of
+ * FACE_OUTLINE_SAMPLES directions around the contour's centre, how far the
+ * outline is (in output pixels). The shader uses it as a mould so the mask
+ * colour follows the real silhouette instead of a fixed oval. Returns null
+ * when no usable contour is available.
+ */
+export function computeFaceOutlineProfile(
+  contour: readonly { x: number; y: number }[] | undefined,
+  outW: number,
+  outH: number,
+): { cx: number; cy: number; radii: number[] } | null {
+  "worklet";
+  if (!contour || contour.length < 8) return null;
+  let cx = 0;
+  let cy = 0;
+  for (let i = 0; i < contour.length; i++) {
+    cx += contour[i].x * outW;
+    cy += contour[i].y * outH;
+  }
+  cx /= contour.length;
+  cy /= contour.length;
+  const radii: number[] = [];
+  for (let k = 0; k < FACE_OUTLINE_SAMPLES; k++) {
+    const a = -Math.PI + ((k + 0.5) / FACE_OUTLINE_SAMPLES) * Math.PI * 2;
+    const dx = Math.cos(a);
+    const dy = Math.sin(a);
+    let best = 0;
+    for (let i = 0; i < contour.length; i++) {
+      const p = contour[i];
+      const q = contour[(i + 1) % contour.length];
+      const ax = p.x * outW - cx;
+      const ay = p.y * outH - cy;
+      const ex = q.x * outW - cx - ax;
+      const ey = q.y * outH - cy - ay;
+      // Solve ray (t*dx, t*dy) = a + u*e for t >= 0, u in [0,1].
+      const den = dx * ey - dy * ex;
+      if (Math.abs(den) < 1e-6) continue;
+      const t = (ax * ey - ay * ex) / den;
+      const u = (ax * dy - ay * dx) / den;
+      if (t > 0 && u >= 0 && u <= 1 && t > best) best = t;
+    }
+    radii.push(best);
+  }
+  // Fill any direction the ray missed with its neighbours.
+  for (let k = 0; k < FACE_OUTLINE_SAMPLES; k++) {
+    if (radii[k] > 0) continue;
+    const prev = radii[(k + FACE_OUTLINE_SAMPLES - 1) % FACE_OUTLINE_SAMPLES];
+    const next = radii[(k + 1) % FACE_OUTLINE_SAMPLES];
+    radii[k] = Math.max(prev, next);
+  }
+  if (radii.some((r) => !(r > 0))) return null;
+  return { cx, cy, radii };
+}
+
 declare global {
   var __horrorFaceWarpEffect: SkRuntimeEffect | null | undefined;
 }
@@ -135,6 +193,15 @@ export function createHorrorWarpShader(
       eyeRadius,
       face.mouth.openness,
     ];
+    const outline = computeFaceOutlineProfile(face.faceContour, outW, outH);
+    uniforms.push(
+      outline ? 1 : 0,
+      outline ? outline.cx : fx + fw * 0.5,
+      outline ? outline.cy : fy + fh * 0.5,
+    );
+    for (let k = 0; k < FACE_OUTLINE_SAMPLES; k++) {
+      uniforms.push(outline ? outline.radii[k] : 0);
+    }
 
     return effect.makeShaderWithChildren(uniforms, [imageShader]);
   } catch {

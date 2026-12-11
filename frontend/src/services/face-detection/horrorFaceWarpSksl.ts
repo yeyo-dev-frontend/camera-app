@@ -12,6 +12,27 @@ uniform float2 rightEye;
 uniform float2 mouth;
 uniform float eyeRadius;
 uniform float mouthOpen;
+uniform float hasOutline;
+uniform float2 outlineCenter;
+uniform float outlineR[24];
+
+// Distance from the outline centre to the real face edge in the direction
+// of d, interpolated between the 24 radial samples (ML Kit FACE contour).
+float outlineRadius(float2 d) {
+  float pos = (atan(d.y, d.x) + 3.14159265) / 6.2831853 * 24.0 - 0.5;
+  float i0 = floor(pos);
+  float f = pos - i0;
+  float a = mod(i0, 24.0);
+  float b = mod(i0 + 1.0, 24.0);
+  float ra = 0.0;
+  float rb = 0.0;
+  for (int k = 0; k < 24; k++) {
+    float fk = float(k);
+    if (abs(fk - a) < 0.5) ra = outlineR[k];
+    if (abs(fk - b) < 0.5) rb = outlineR[k];
+  }
+  return mix(ra, rb, f);
+}
 
 float2 toLocal(float2 p, float2 origin) {
   float2 d = p - origin;
@@ -31,9 +52,23 @@ half4 main(float2 xy) {
   float faceMask = smoothstep(1.22, 0.36, fDist);
   // Colour coverage: the whole head, forehead to chin and ear to ear, at full
   // strength with only a short feather, so no bare skin shows at the edges.
-  float2 skinNorm = (fLocal - float2(0.0, -0.14 * safeRadii.y)) / (safeRadii * float2(1.08, 1.24));
-  float skinDist = length(skinNorm);
-  float skinMask = smoothstep(1.08, 0.82, skinDist);
+  float skinMask;
+  float skinDist;
+  if (hasOutline > 0.5) {
+    // Mould from the detected face outline: covers exactly the face, with
+    // a thin feather, so nothing spills onto the background as a halo.
+    float2 od = xy - outlineCenter;
+    float edge = max(outlineRadius(od), 1.0);
+    // Lift the top edge a little so the upper forehead is covered too.
+    float up = smoothstep(0.0, -1.0, od.y / edge);
+    edge *= 1.0 + 0.1 * up;
+    skinDist = length(od) / edge;
+    skinMask = smoothstep(1.04, 0.9, skinDist);
+  } else {
+    float2 skinNorm = (fLocal - float2(0.0, -0.1 * safeRadii.y)) / (safeRadii * float2(0.98, 1.12));
+    skinDist = length(skinNorm);
+    skinMask = smoothstep(1.0, 0.84, skinDist);
+  }
 
   if (mode > 0.5 && mode < 1.5) {
     // POSEIDO: skeletal gaunt cheek hollows + demonic jaw drop on mouth open
