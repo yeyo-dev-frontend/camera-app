@@ -1,6 +1,7 @@
 import type { SkImage } from "@shopify/react-native-skia";
 
-export type FaceEffectMode = "off" | "possessed" | "smile" | "wraith";
+export type FaceEffectMode =
+  "off" | "possessed" | "smile" | "wraith" | "demon" | "skull" | "faceless";
 export type ActiveFaceEffectMode = Exclude<FaceEffectMode, "off">;
 
 export interface NormalizedPoint {

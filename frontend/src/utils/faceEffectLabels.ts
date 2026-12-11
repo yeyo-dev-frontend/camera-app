@@ -6,10 +6,13 @@ export interface FaceEffectOption {
 }
 
 export const FACE_EFFECT_OPTIONS: readonly FaceEffectOption[] = [
-  { mode: "off", label: "OFF" },
+  { mode: "off", label: "SIN MÁSCARA" },
   { mode: "possessed", label: "POSEÍDO" },
   { mode: "smile", label: "SONRISA" },
   { mode: "wraith", label: "ESPECTRO" },
+  { mode: "demon", label: "DEMONIO" },
+  { mode: "skull", label: "CALAVERA" },
+  { mode: "faceless", label: "SIN ROSTRO" },
 ];
 
 export function getFaceEffectLabel(mode: FaceEffectMode): string | null {
@@ -20,6 +23,12 @@ export function getFaceEffectLabel(mode: FaceEffectMode): string | null {
       return "SONRISA";
     case "wraith":
       return "ESPECTRO";
+    case "demon":
+      return "DEMONIO";
+    case "skull":
+      return "CALAVERA";
+    case "faceless":
+      return "SIN ROSTRO";
     case "off":
     default:
       return null;

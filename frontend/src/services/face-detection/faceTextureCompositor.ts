@@ -22,9 +22,8 @@ export interface TextureAnchorConfig {
 }
 
 // Measured exact UV anchors on the 512x512 Multiply SFX textures
-export const TEXTURE_ANCHORS: Record<
-  ActiveFaceEffectMode,
-  TextureAnchorConfig
+export const TEXTURE_ANCHORS: Partial<
+  Record<ActiveFaceEffectMode, TextureAnchorConfig>
 > = {
   possessed: {
     eyeMidX: 0.499,
@@ -57,7 +56,9 @@ export function resolveActiveFaceTexture(
   if (!textures) return null;
   if (mode === "possessed") return textures.possessed;
   if (mode === "smile") return textures.smile;
-  return textures.wraith;
+  if (mode === "wraith") return textures.wraith;
+  // Procedural masks (demon, skull, faceless) have no texture.
+  return null;
 }
 
 export function drawAlignedMultiplyTexture(

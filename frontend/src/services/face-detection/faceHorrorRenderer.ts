@@ -11,6 +11,12 @@ import {
   drawWraithAura,
 } from "./faceHorrorFeatures.ts";
 import {
+  drawBlackTears,
+  drawDemonEyes,
+  drawDemonHorns,
+  drawSkullDetails,
+} from "./faceHorrorExtras.ts";
+import {
   drawAlignedMultiplyTexture,
   resolveActiveFaceTexture,
   TEXTURE_ANCHORS,
@@ -38,12 +44,13 @@ export function drawFaceHorrorEffect(
 
   try {
     const activeTexture = resolveActiveFaceTexture(mode, options?.textures);
-    if (activeTexture) {
+    const anchor = TEXTURE_ANCHORS[mode];
+    if (activeTexture && anchor) {
       drawAlignedMultiplyTexture(
         canvas,
         paint,
         activeTexture,
-        TEXTURE_ANCHORS[mode],
+        anchor,
         face.leftEye.x * outW,
         face.leftEye.y * outH,
         face.rightEye.x * outW,
@@ -53,17 +60,30 @@ export function drawFaceHorrorEffect(
       );
     }
 
-    drawEyeDarkeningAndGlint(
-      canvas,
-      paint,
-      rect,
-      face,
-      mode,
-      outW,
-      outH,
-      phase,
-    );
-    drawMouthAbyss(canvas, paint, rect, face, outW, outH);
+    if (mode === "demon") {
+      drawDemonEyes(canvas, paint, rect, face, outW, outH, phase);
+      drawDemonHorns(canvas, paint, face, outW, outH);
+    } else if (mode === "skull") {
+      drawSkullDetails(canvas, paint, rect, face, outW, outH);
+    } else if (mode !== "faceless") {
+      drawEyeDarkeningAndGlint(
+        canvas,
+        paint,
+        rect,
+        face,
+        mode,
+        outW,
+        outH,
+        phase,
+      );
+    }
+    if (mode === "possessed" && !face.eyesClosed) {
+      drawBlackTears(canvas, paint, face, outW, outH, phase);
+    }
+    // Faceless has no mouth to open; the skull draws its own teeth.
+    if (mode !== "faceless" && mode !== "skull") {
+      drawMouthAbyss(canvas, paint, rect, face, outW, outH);
+    }
 
     if (mode === "wraith") {
       drawWraithAura(canvas, paint, rect, face, outW, outH);

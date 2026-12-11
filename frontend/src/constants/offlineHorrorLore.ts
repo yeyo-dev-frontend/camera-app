@@ -291,6 +291,9 @@ const OFFLINE_FACE_WHISPERS: Record<Exclude<FaceEffectMode, "off">, string> = {
   possessed: "«Esos ya no son tus ojos en la fotografía.»",
   smile: "«Sigue sonriendo… aunque ya no quieras hacerlo.»",
   wraith: "«Algo vacío ocupó tu rostro por un segundo.»",
+  demon: "«No lo invocaste tú. Él te eligió a ti.»",
+  skull: "«Debajo de la piel, todos sonreímos igual.»",
+  faceless: "«Te buscamos en la foto, pero ya no tenías rostro.»",
 };
 
 function formatSideTokens(

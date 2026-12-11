@@ -6,6 +6,10 @@ import {
 } from "react-native-worklets";
 
 import { HORROR_ASSETS } from "../../constants/theme";
+import {
+  STILL_FACE_MOTION,
+  type FaceMotion,
+} from "../../services/face-detection/faceLandmarkSmoother";
 import type { CameraFacing } from "../../types/camera";
 import type {
   DetectedFaceLandmarks,
@@ -26,6 +30,9 @@ export interface NativeFilterRenderConfig {
 export interface SmoothFaceState {
   readonly face: DetectedFaceLandmarks | null;
   readonly frameCount: number;
+  /** Timestamp of the ML Kit detection `face` was filtered from. */
+  readonly updatedAt: number;
+  readonly motion: FaceMotion;
 }
 
 export interface UseFilterWorkletConfigParams {
@@ -67,7 +74,13 @@ export function useFilterWorkletConfig({
   );
 
   const smoothTracker = useMemo(
-    () => createSynchronizable<SmoothFaceState>({ face: null, frameCount: 0 }),
+    () =>
+      createSynchronizable<SmoothFaceState>({
+        face: null,
+        frameCount: 0,
+        updatedAt: 0,
+        motion: STILL_FACE_MOTION,
+      }),
     [],
   );
 
@@ -97,7 +110,12 @@ export function useFilterWorkletConfig({
   ]);
 
   useEffect(() => {
-    smoothTracker.setBlocking({ face: null, frameCount: 0 });
+    smoothTracker.setBlocking({
+      face: null,
+      frameCount: 0,
+      updatedAt: 0,
+      motion: STILL_FACE_MOTION,
+    });
   }, [smoothTracker, faceEffect, facing, mirrorFront]);
 
   return { renderConfig, smoothTracker };

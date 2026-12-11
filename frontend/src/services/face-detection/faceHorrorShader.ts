@@ -19,6 +19,16 @@ import type {
 import type { FrameGeometry } from "../../types/filters";
 import { HORROR_FACE_WARP_SKSL } from "./horrorFaceWarpSksl.ts";
 
+// Mode ids understood by HORROR_FACE_WARP_SKSL.
+const FACE_MODE_CODES: Partial<Record<FaceEffectMode, number>> = {
+  possessed: 1,
+  smile: 2,
+  wraith: 3,
+  demon: 4,
+  skull: 5,
+  faceless: 6,
+};
+
 declare global {
   var __horrorFaceWarpEffect: SkRuntimeEffect | null | undefined;
 }
@@ -74,8 +84,7 @@ export function createHorrorWarpShader(
   phase: number,
 ): SkShader | null {
   "worklet";
-  const modeCode =
-    mode === "possessed" ? 1 : mode === "smile" ? 2 : mode === "wraith" ? 3 : 0;
+  const modeCode = FACE_MODE_CODES[mode] ?? 0;
   if (modeCode === 0) return null;
 
   const effect = getHorrorFaceWarpEffect();

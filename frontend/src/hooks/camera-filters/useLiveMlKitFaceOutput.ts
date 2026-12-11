@@ -77,6 +77,10 @@ export function useLiveMlKitFaceOutput({
         if (!lifetime.isActive() || faceRuntimeSync.getBlocking().paused) {
           return;
         }
+        // A single missed detection (blink, motion blur) should not make the
+        // mask vanish: keep the last face and let the staleness window in
+        // the renderer retire it if the face is really gone.
+        if (!face) return;
         mlKitFaceSync.setBlocking({ face, updatedAt: timestamp });
       },
       onError(err) {

@@ -5,8 +5,11 @@ import type { Frame } from "react-native-vision-camera";
 import { scheduleOnRN, type Synchronizable } from "react-native-worklets";
 
 import {
-  resolveAdaptiveFaceAlpha,
+  estimateFaceMotion,
+  extrapolateFace,
+  resolveDetectionAlpha,
   smoothFaceLandmarks,
+  STILL_FACE_MOTION,
 } from "../../services/face-detection/faceLandmarkSmoother";
 import { drawFaceHorrorEffect } from "../../services/face-detection/faceHorrorRenderer";
 import { drawHorrorWarpedBaseImage } from "../../services/face-detection/faceHorrorShader";
@@ -24,6 +27,8 @@ import type { MlKitLiveFaceSnapshot } from "./useLiveMlKitFaceOutput";
 
 const isAndroid = Platform.OS === "android";
 const MLKIT_STALE_FACE_MS = 450;
+// Typical time between the camera frame and ML Kit's result on mid-range phones.
+const MLKIT_LATENCY_MS = 50;
 
 export interface UseNativeFilterWorkletParams {
   readonly activeFilter: ResolvedFilter;
@@ -83,27 +88,51 @@ export function useNativeFilterWorklet({
           let activeFace: DetectedFaceLandmarks | null = null;
           let phase = 0.35;
           if (cfg.faceEffect !== "off") {
-            const prevSmooth = smoothTracker.getBlocking();
-            const nextFrameCount = prevSmooth.frameCount + 1;
+            const prev = smoothTracker.getBlocking();
+            const nextFrameCount = prev.frameCount + 1;
             phase = (nextFrameCount % 120) / 120;
             const live = mlKitFaceSync.getBlocking();
+            const now = Date.now();
             const isFresh =
-              live.face !== null &&
-              Date.now() - live.updatedAt < MLKIT_STALE_FACE_MS;
+              live.face !== null && now - live.updatedAt < MLKIT_STALE_FACE_MS;
+            let filtered: DetectedFaceLandmarks | null = null;
+            let motion = STILL_FACE_MOTION;
+            let detectedAt = 0;
             if (isFresh && live.face) {
-              const alpha = resolveAdaptiveFaceAlpha(
-                prevSmooth.face,
-                live.face,
-              );
-              activeFace = smoothFaceLandmarks(
-                prevSmooth.face,
-                live.face,
-                alpha,
+              if (live.updatedAt !== prev.updatedAt || !prev.face) {
+                // Smooth once per new ML Kit detection (not once per frame),
+                // then learn how fast the face moves.
+                filtered =
+                  smoothFaceLandmarks(
+                    prev.face,
+                    live.face,
+                    resolveDetectionAlpha(prev.face, live.face),
+                  ) ?? live.face;
+                motion = estimateFaceMotion(
+                  prev.face,
+                  filtered,
+                  live.updatedAt - prev.updatedAt,
+                  prev.motion,
+                );
+              } else {
+                filtered = prev.face;
+                motion = prev.motion;
+              }
+              if (!filtered) filtered = live.face;
+              detectedAt = live.updatedAt;
+              // Detections describe a frame captured a little earlier; push
+              // the mask forward along the motion so it does not trail.
+              activeFace = extrapolateFace(
+                filtered,
+                motion,
+                now - detectedAt + MLKIT_LATENCY_MS,
               );
             }
             smoothTracker.setBlocking({
-              face: activeFace,
+              face: filtered,
               frameCount: nextFrameCount,
+              updatedAt: detectedAt,
+              motion,
             });
           }
 

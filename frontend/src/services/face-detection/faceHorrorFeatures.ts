@@ -107,6 +107,20 @@ export function drawEyeDarkeningAndGlint(
         [0, 0.55, 1],
         BlendMode.Multiply,
       );
+      if (!face.eyesClosed) {
+        // Tiny pinpoint pupils: the unblinking stare of the grin.
+        drawRadialGradientDisc(
+          canvas,
+          paint,
+          rect,
+          ex,
+          ey,
+          Math.max(1.6, eyeHalfW * 0.17),
+          ["rgba(0, 0, 0, 0.95)", "rgba(0, 0, 0, 0.6)", "transparent"],
+          [0, 0.6, 1],
+          BlendMode.SrcOver,
+        );
+      }
     } else if (mode === "wraith") {
       if (contour && contour.length >= 4) {
         drawFeatheredPolygon(
