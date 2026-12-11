@@ -30,7 +30,12 @@ export async function encodeSurfaceToTempJpeg(
   try {
     surface.flush(true);
     rawSnapshot = surface.makeImageSnapshot();
-    rasterSnapshot = rawSnapshot.makeNonTextureImage() ?? rawSnapshot;
+    try {
+      rasterSnapshot = rawSnapshot.makeNonTextureImage() ?? rawSnapshot;
+    } catch {
+      // CPU raster fallback surfaces already have readable pixels without a GPU context.
+      rasterSnapshot = rawSnapshot;
+    }
     const encoded = rasterSnapshot.encodeToBytes(ImageFormat.JPEG, jpegQuality);
     if (!encoded?.length) {
       throw new Error("No se pudo procesar el filtro de la foto.");

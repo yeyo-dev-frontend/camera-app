@@ -4,10 +4,10 @@ export type LightingMode = "off" | "auto" | "flash" | "torch";
 export type HudDisplayMode = "full" | "filters" | "clean";
 
 export const LIGHTING_OPTIONS: readonly SegmentedOption<LightingMode>[] = [
-  { key: "off", label: "APAGADA" },
-  { key: "auto", label: "AUTO" },
-  { key: "flash", label: "FLASH" },
-  { key: "torch", label: "LINTERNA" },
+  { key: "off", label: "OSCURIDAD" },
+  { key: "auto", label: "INSTINTO" },
+  { key: "flash", label: "RELÁMPAGO" },
+  { key: "torch", label: "ANTORCHA" },
 ];
 
 export const HUD_DISPLAY_OPTIONS: readonly SegmentedOption<HudDisplayMode>[] = [

@@ -83,7 +83,7 @@ function OpticsControlBarImpl({
   return (
     <Box
       pointerEvents="box-none"
-      className="absolute top-[18px] right-[18px] items-end z-20"
+      className="absolute top-[20px] right-[20px] items-end z-20"
     >
       <Box className="flex-row items-center gap-1.5">
         {hasCustomOptics && (
@@ -91,7 +91,7 @@ function OpticsControlBarImpl({
             disabled={disabled}
             onPress={handleReset}
             accessibilityLabel="Restablecer zoom, brillo y efecto facial"
-            className="min-h-[28px] px-2 rounded-[3px] bg-[#080102]/90 border border-white/20 items-center justify-center"
+            className="min-h-[44px] px-3 rounded-[3px] bg-[#080102]/90 border border-white/20 items-center justify-center"
           >
             <Paragraph
               style={MONO_FONT_STYLE}
@@ -108,19 +108,19 @@ function OpticsControlBarImpl({
             onPress={toggleFacePanel}
             accessibilityLabel={`Efecto de rostro ${formatFaceEffectBadge(faceEffect)}`}
             accessibilityState={{ selected: activePanel === "face", disabled }}
-            className={`min-h-[28px] px-2 rounded-[3px] border flex-row items-center gap-1.5 ${
+            className={`min-h-[44px] px-3 rounded-[3px] border flex-row items-center gap-1.5 ${
               faceModified
                 ? "bg-[#3d060b]/92 border-crimson-500"
                 : "bg-[#080102]/85 border-white/20"
             }`}
           >
             <IconFaceScan
-              size={12}
+              size={14}
               color={faceModified ? "#ff5c6c" : "#c8c8d0"}
             />
             <Paragraph
               style={MONO_FONT_STYLE}
-              className={`text-[9.5px] font-bold tracking-[0.9px] ${
+              className={`text-[11px] font-bold tracking-[0.9px] ${
                 faceModified ? "text-[#fff3ec]" : "text-[#d4d4d8]"
               }`}
             >
@@ -137,7 +137,7 @@ function OpticsControlBarImpl({
           onPress={toggleZoomPanel}
           accessibilityLabel={`Zoom ${formatZoomLabel(zoom)}`}
           accessibilityState={{ selected: activePanel === "zoom", disabled }}
-          className={`min-h-[28px] px-2 rounded-[3px] border items-center justify-center ${
+          className={`min-h-[44px] px-3 rounded-[3px] border items-center justify-center ${
             zoomModified
               ? "bg-[#3d060b]/92 border-crimson-500"
               : "bg-[#080102]/85 border-white/20"
@@ -145,7 +145,7 @@ function OpticsControlBarImpl({
         >
           <Paragraph
             style={MONO_FONT_STYLE}
-            className={`text-[9.5px] font-bold tracking-[0.9px] ${
+            className={`text-[11px] font-bold tracking-[0.9px] ${
               zoomModified ? "text-[#fff3ec]" : "text-[#d4d4d8]"
             }`}
           >
@@ -161,19 +161,19 @@ function OpticsControlBarImpl({
             selected: activePanel === "brightness",
             disabled,
           }}
-          className={`min-h-[28px] px-2 rounded-[3px] border flex-row items-center gap-1 ${
+          className={`min-h-[44px] px-3 rounded-[3px] border flex-row items-center gap-1 ${
             brightnessModified
               ? "bg-[#3d060b]/92 border-crimson-500"
               : "bg-[#080102]/85 border-white/20"
           }`}
         >
           <IconBrightness
-            size={11}
+            size={13}
             color={brightnessModified ? "#ffb4a8" : "#c8c8d0"}
           />
           <Paragraph
             style={MONO_FONT_STYLE}
-            className={`text-[9.5px] font-bold tracking-[0.8px] ${
+            className={`text-[11px] font-bold tracking-[0.8px] ${
               brightnessModified ? "text-[#fff3ec]" : "text-[#d4d4d8]"
             }`}
           >

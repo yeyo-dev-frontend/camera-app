@@ -14,6 +14,10 @@ export interface NormalizedCaptureInput {
   readonly showParanormalOverlay: boolean;
   readonly fileSize: number;
   readonly byteSignature: string;
+  readonly entityId: string;
+  readonly entitySide: string;
+  readonly shotFraming: string;
+  readonly faceEffect: string;
 }
 
 export interface ComputedSpectralMetrics {
@@ -22,8 +26,9 @@ export interface ComputedSpectralMetrics {
   readonly freqValue: number;
   readonly tempDrop: number;
   readonly threatLevel: ThreatLevel;
-  readonly anomalyIndex: number;
-  readonly verdictIndex: number;
+  readonly anomalySeed: number;
+  readonly verdictSeed: number;
+  readonly whisperSeed: number;
 }
 
 function clampNumber(
@@ -37,6 +42,12 @@ function clampNumber(
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) return fallback;
   return Math.min(max, Math.max(min, parsed));
+}
+
+function cleanToken(value: unknown, fallback: string = ""): string {
+  return typeof value === "string" && value.trim()
+    ? value.trim().toLowerCase()
+    : fallback;
 }
 
 export function resolveThreatLevel(emfValue: number): ThreatLevel {
@@ -53,10 +64,7 @@ export function normalizeCaptureInput(
     payload && typeof payload === "object" && !Array.isArray(payload)
       ? payload
       : {};
-  const filterId =
-    typeof safe.filterId === "string" && safe.filterId.trim()
-      ? safe.filterId.trim().toLowerCase()
-      : "abismo";
+  const filterId = cleanToken(safe.filterId, "abismo");
   const filterName =
     typeof safe.filterName === "string" && safe.filterName.trim()
       ? safe.filterName.trim().toUpperCase()
@@ -73,6 +81,10 @@ export function normalizeCaptureInput(
     showParanormalOverlay: Boolean(safe.showParanormalOverlay ?? true),
     fileSize: clampNumber(safe.fileSize, 0, 100_000_000, 0),
     byteSignature,
+    entityId: cleanToken(safe.entityId),
+    entitySide: cleanToken(safe.entitySide, "background"),
+    shotFraming: cleanToken(safe.shotFraming),
+    faceEffect: cleanToken(safe.faceEffect),
   };
 }
 
@@ -80,20 +92,30 @@ export function computeSpectralMetrics(
   input: NormalizedCaptureInput,
   profile: FilterLoreProfile,
   phase: ParanormalPhase,
+  extraEntityBonus: number = 0,
 ): ComputedSpectralMetrics {
-  const seedInput = `${input.filterId}:${input.intensity.toFixed(2)}:${input.showParanormalOverlay}:${input.fileSize}:${input.byteSignature}`;
+  const seedInput = [
+    input.filterId,
+    input.intensity.toFixed(2),
+    String(input.showParanormalOverlay),
+    String(input.fileSize),
+    input.byteSignature,
+    input.entityId,
+    input.entitySide,
+    input.faceEffect,
+  ].join(":");
   const digest = crypto.createHash("sha256").update(seedInput).digest("hex");
 
   const n1 = parseInt(digest.slice(0, 4), 16) / 65535;
   const n2 = parseInt(digest.slice(4, 8), 16) / 65535;
   const n3 = parseInt(digest.slice(8, 12), 16) / 65535;
 
-  const overlayBoost =
-    input.showParanormalOverlay && input.filterId !== "original" ? 1.4 : 0;
+  const overlayBoost = input.showParanormalOverlay ? 1.3 : 0;
   const rawEmf =
     phase.baseEmfFloor +
     profile.resonanceBonus * (0.45 + input.intensity * 0.55) +
     overlayBoost +
+    extraEntityBonus +
     n1 * 2.6;
 
   const emfValue = Math.min(12.9, Math.max(0.8, Number(rawEmf.toFixed(1))));
@@ -108,7 +130,8 @@ export function computeSpectralMetrics(
     freqValue,
     tempDrop,
     threatLevel: resolveThreatLevel(emfValue),
-    anomalyIndex: parseInt(digest.slice(12, 14), 16) % profile.anomalies.length,
-    verdictIndex: parseInt(digest.slice(14, 16), 16) % profile.verdicts.length,
+    anomalySeed: parseInt(digest.slice(12, 14), 16),
+    verdictSeed: parseInt(digest.slice(14, 16), 16),
+    whisperSeed: parseInt(digest.slice(16, 18), 16),
   };
 }

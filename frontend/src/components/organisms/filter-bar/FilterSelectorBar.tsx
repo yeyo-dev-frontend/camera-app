@@ -1,3 +1,4 @@
+import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
 import { ScrollView } from "react-native";
 
@@ -26,17 +27,22 @@ function FilterSelectorBarImpl({
 }: FilterSelectorBarProps) {
   return (
     <Box
-      className="absolute bottom-[10px] left-4 right-4 items-center"
+      className="absolute bottom-0 left-0 right-0 pt-5 pb-[12px] items-center"
       pointerEvents="box-none"
     >
+      <LinearGradient
+        pointerEvents="none"
+        colors={["transparent", "rgba(5, 1, 3, 0.58)", "rgba(5, 1, 3, 0.86)"]}
+        style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
+      />
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        className="grow-0 h-[44px] w-full"
+        className="grow-0 h-[42px] w-full"
         contentContainerStyle={{
           alignItems: "center",
           gap: 16,
-          paddingHorizontal: 4,
+          paddingHorizontal: 20,
         }}
       >
         {filters.map((filter) => (

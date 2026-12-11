@@ -55,14 +55,14 @@ export function drawHorrorCardHeader(
   paint.setAntiAlias(true);
   paint.setColor(Skia.Color("#ff525e"));
   canvas.drawText(
-    "EXPEDIENTE CLASIFICADO",
+    "DIAGNÓSTICO PARANORMAL · EXPEDIENTE MALDITO",
     CARD_CONTENT_X + 24,
     90,
     paint,
     fonts.eyebrow,
   );
 
-  const badgeText = `ACTIVIDAD ${report.threatLevel}`;
+  const badgeText = `RIESGO ${report.threatLevel}`;
   const badgeTextW = measureTextWidth(fonts.badge, badgeText);
   const badgeW = Math.min(340, badgeTextW + 40);
   const badgeH = 48;
@@ -127,8 +127,8 @@ export function drawHorrorCardHeader(
   const segW = (CARD_CONTENT_WIDTH - segGap * 3) / 4;
   const segRect = Skia.XYWHRect(CARD_CONTENT_X, 184, segW, 8);
   try {
-    for (let i = 0; i < 4; i += 1) {
-      const active = i + 1 <= threat.level;
+    [1, 2, 3, 4].forEach((segment, i) => {
+      const active = segment <= threat.level;
       segRect.setXYWH(CARD_CONTENT_X + i * (segW + segGap), 184, segW, 8);
       paint.reset();
       paint.setAntiAlias(true);
@@ -136,7 +136,7 @@ export function drawHorrorCardHeader(
         Skia.Color(active ? threat.bar : "rgba(255, 255, 255, 0.10)"),
       );
       canvas.drawRRect(Skia.RRectXY(segRect, 2, 2), paint);
-    }
+    });
   } finally {
     segRect.dispose();
   }

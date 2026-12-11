@@ -17,8 +17,8 @@ function SegmentedOptionRowImpl<T extends string | number>({
   onSelect,
 }: SegmentedOptionRowProps<T>) {
   return (
-    <Box className="mb-3.5">
-      <Paragraph className="text-[#9e9ea8] text-[11px] font-bold tracking-[1.4px] mb-2">
+    <Box className="mb-2.5">
+      <Paragraph className="text-[#9e9ea8] text-[11px] font-bold tracking-[1.4px] mb-1.5">
         {title}
       </Paragraph>
       <Box className="flex-row bg-obsidian-800 rounded-[3px] p-[3px] border border-white/[0.08]">
@@ -31,7 +31,7 @@ function SegmentedOptionRowImpl<T extends string | number>({
               accessibilityRole="button"
               accessibilityLabel={`${title} ${opt.label}`}
               accessibilityState={{ selected: active }}
-              className={`flex-1 py-[7px] rounded-[3px] items-center ${
+              className={`flex-1 min-h-[44px] py-[7px] rounded-[3px] items-center justify-center ${
                 active
                   ? "bg-[#8c0e0e]/50 border border-crimson-500"
                   : "border border-transparent"

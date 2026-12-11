@@ -8,7 +8,7 @@ import { VideoHudButton } from "../../molecules/video-controls/VideoHudButton";
 
 const EFFECT_OPTIONS: readonly [VideoEffect, string][] = [
   ["vhs", "VHS"],
-  ["night", "VISIÓN NOCTURNA"],
+  ["night", "OJOS DE LA NOCHE"],
 ];
 
 export interface VideoHudProps {
@@ -42,20 +42,20 @@ function VideoHudImpl({
       />
       <Box
         pointerEvents="none"
-        className="absolute bottom-[70px] left-[18px] right-[18px] items-center"
+        className="absolute bottom-[72px] left-[20px] right-[20px] items-center"
       >
         <Paragraph
           style={MONO_FONT_STYLE}
-          className="text-[10px] text-[#d4d4d8] bg-black/60 px-2 py-1 rounded-[3px]"
+          className="text-[10px] text-[#d4d4d8] bg-black/65 px-2.5 py-1 rounded-[3px]"
         >
           {effect === "night"
-            ? "VISIÓN NOCTURNA EN EL VIDEO GUARDADO"
+            ? "OJOS DE LA NOCHE EN EL VIDEO GUARDADO"
             : "VHS SOLO EN EL VISOR · SE GUARDA EL ORIGINAL"}
         </Paragraph>
       </Box>
       <Box
         style={MONO_FONT_STYLE}
-        className="absolute bottom-[18px] left-[18px] right-[18px] flex-row justify-between items-center gap-[6px]"
+        className="absolute bottom-[20px] left-[20px] right-[20px] flex-row justify-between items-center gap-[6px]"
       >
         {EFFECT_OPTIONS.map(([value, label]) => (
           <VideoHudButton
@@ -67,7 +67,7 @@ function VideoHudImpl({
           />
         ))}
         <VideoHudButton
-          label={muted ? "MIC OFF" : "MIC ON"}
+          label={muted ? "SILENCIO" : "VOCES ON"}
           accessibilityLabel={
             muted ? "Activar micrófono" : "Silenciar micrófono"
           }

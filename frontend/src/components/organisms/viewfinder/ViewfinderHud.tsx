@@ -13,10 +13,10 @@ function ViewfinderHudImpl({ showGuides = true }: ViewfinderHudProps) {
 
   return (
     <Box className="absolute inset-0" pointerEvents="none">
-      <HudCornerBracket position="tl" className="top-[14px] left-[14px]" />
-      <HudCornerBracket position="tr" className="top-[14px] right-[14px]" />
-      <HudCornerBracket position="bl" className="bottom-[14px] left-[14px]" />
-      <HudCornerBracket position="br" className="bottom-[14px] right-[14px]" />
+      <HudCornerBracket position="tl" className="top-[7px] left-[7px]" />
+      <HudCornerBracket position="tr" className="top-[7px] right-[7px]" />
+      <HudCornerBracket position="bl" className="bottom-[7px] left-[7px]" />
+      <HudCornerBracket position="br" className="bottom-[7px] right-[7px]" />
       <HudCenterReticle />
     </Box>
   );

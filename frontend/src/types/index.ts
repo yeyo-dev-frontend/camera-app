@@ -13,3 +13,4 @@ export type {
 } from "./faceDetection";
 export * from "./filters";
 export * from "./paranormal";
+export * from "./paranormalEntity";

@@ -1,4 +1,4 @@
-import { useImage, type SkImage } from "@shopify/react-native-skia";
+import { useImage } from "@shopify/react-native-skia";
 import { useEffect, useMemo } from "react";
 import {
   createSynchronizable,
@@ -20,7 +20,6 @@ export interface NativeFilterRenderConfig {
   readonly mirrorFront: boolean;
   readonly showParanormalOverlay: boolean;
   readonly faceEffect: FaceEffectMode;
-  readonly handprint: SkImage | null;
   readonly faceTextures: FaceHorrorTextures;
 }
 
@@ -49,7 +48,6 @@ export function useFilterWorkletConfig({
   showParanormalOverlay,
   faceEffect,
 }: UseFilterWorkletConfigParams): UseFilterWorkletConfigResult {
-  const handprint = useImage(HORROR_ASSETS.ghostHandprint as number);
   const possessedTex = useImage(HORROR_ASSETS.facePossessed as number);
   const smileTex = useImage(HORROR_ASSETS.faceSmile as number);
   const wraithTex = useImage(HORROR_ASSETS.faceWraith as number);
@@ -62,7 +60,6 @@ export function useFilterWorkletConfig({
         mirrorFront,
         showParanormalOverlay,
         faceEffect,
-        handprint: null,
         faceTextures: { possessed: null, smile: null, wraith: null },
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -81,7 +78,6 @@ export function useFilterWorkletConfig({
       mirrorFront,
       showParanormalOverlay,
       faceEffect,
-      handprint,
       faceTextures: {
         possessed: possessedTex,
         smile: smileTex,
@@ -95,7 +91,6 @@ export function useFilterWorkletConfig({
     mirrorFront,
     showParanormalOverlay,
     faceEffect,
-    handprint,
     possessedTex,
     smileTex,
     wraithTex,

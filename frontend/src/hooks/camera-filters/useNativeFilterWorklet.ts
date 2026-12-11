@@ -10,10 +10,7 @@ import {
 } from "../../services/face-detection/faceLandmarkSmoother";
 import { drawFaceHorrorEffect } from "../../services/face-detection/faceHorrorRenderer";
 import { drawHorrorWarpedBaseImage } from "../../services/face-detection/faceHorrorShader";
-import {
-  drawParanormalOverlay,
-  drawPhotoFilter,
-} from "../../services/filterRenderer";
+import { drawPhotoFilter } from "../../services/filterRenderer";
 import type { CameraFacing } from "../../types/camera";
 import type {
   DetectedFaceLandmarks,
@@ -167,8 +164,6 @@ export function useNativeFilterWorklet({
                     }
                   : undefined,
             });
-            if (cfg.showParanormalOverlay && cfg.activeFilter.id !== "original")
-              drawParanormalOverlay(canvas, cfg.handprint, outW, outH);
           } finally {
             canvas.restore();
             srcRect.dispose();

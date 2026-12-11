@@ -29,6 +29,7 @@ export interface FilterLoreProfile {
   readonly resonanceBonus: number;
   readonly anomalies: readonly string[];
   readonly verdicts: readonly string[];
+  readonly whispers: readonly string[];
 }
 
 export interface ParanormalPhase {
@@ -93,6 +94,10 @@ export interface CaptureAnalysisInput {
   readonly showParanormalOverlay?: unknown;
   readonly fileSize?: unknown;
   readonly byteSignature?: unknown;
+  readonly entityId?: unknown;
+  readonly entitySide?: unknown;
+  readonly shotFraming?: unknown;
+  readonly faceEffect?: unknown;
 }
 
 export interface CaptureAnalysisReport {
@@ -107,6 +112,7 @@ export interface CaptureAnalysisReport {
   readonly temperatureDrop: string;
   readonly anomalyType: string;
   readonly verdict: string;
+  readonly whisper: string;
   readonly phaseLabel: string;
   readonly checksum: string;
   readonly analyzedAt: string;

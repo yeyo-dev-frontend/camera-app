@@ -42,17 +42,17 @@ function SpectralTelemetryGridImpl({
   return (
     <Box className="flex-row justify-between bg-[#0d0608] border border-white/10 rounded-[3px] px-3 py-2">
       <TelemetryCell
-        label="CAMPO EMF"
+        label="PRESENCIA EMF"
         value={emfReading}
         valueClassName="text-[#ff4d5a]"
       />
       <TelemetryCell
-        label="FRECUENCIA"
+        label="PSICOFONÍA"
         value={frequencyHz}
         valueClassName="text-[#e4e4e7]"
       />
       <TelemetryCell
-        label="Δ TEMP"
+        label="FRÍO MORTAL"
         value={temperatureDrop}
         valueClassName="text-[#fda4af]"
       />

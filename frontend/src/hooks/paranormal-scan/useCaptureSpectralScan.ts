@@ -31,6 +31,10 @@ export function useCaptureSpectralScan({
   filterName,
   intensity,
   showParanormalOverlay,
+  entityId = null,
+  entitySide = null,
+  shotFraming = null,
+  faceEffect = "off",
 }: UseCaptureSpectralScanParams): UseCaptureSpectralScanResult {
   const params = useMemo(
     () => ({
@@ -39,8 +43,22 @@ export function useCaptureSpectralScan({
       filterName,
       intensity,
       showParanormalOverlay,
+      entityId,
+      entitySide,
+      shotFraming,
+      faceEffect,
     }),
-    [photoUri, filterId, filterName, intensity, showParanormalOverlay],
+    [
+      photoUri,
+      filterId,
+      filterName,
+      intensity,
+      showParanormalOverlay,
+      entityId,
+      entitySide,
+      shotFraming,
+      faceEffect,
+    ],
   );
   const key = JSON.stringify(params);
   const [scan, setScan] = useState<{

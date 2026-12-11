@@ -89,7 +89,9 @@ export function useVideoRecordAction({
           ensureNightshotAvailable();
         } catch (error) {
           showToast(
-            error instanceof Error ? error.message : "NIGHTSHOT NO DISPONIBLE",
+            error instanceof Error
+              ? error.message
+              : "OJOS DE LA NOCHE NO DISPONIBLE",
           );
           return;
         }
@@ -129,7 +131,8 @@ export function useVideoRecordAction({
       setIsBusy(true);
       setIsRecording(false);
       if (video?.uri) {
-        if (videoEffect === "night") showToast("APLICANDO NIGHTSHOT AL VÍDEO…");
+        if (videoEffect === "night")
+          showToast("ABRIENDO LOS OJOS DE LA NOCHE…");
         const { filterError } = await processRecordedVideo(
           video.uri,
           videoEffect,
@@ -138,13 +141,13 @@ export function useVideoRecordAction({
         if (filterError) console.error("Nightshot export:", filterError);
         showToast(
           filterError
-            ? "FALLÓ NIGHTSHOT: ORIGINAL GUARDADO SIN FILTRO"
-            : "VIDEO GUARDADO EN LA GALERÍA",
+            ? "LOS OJOS DE LA NOCHE FALLARON: SE GUARDÓ EL VIDEO ORIGINAL"
+            : "GRABACIÓN SELLADA EN TU GALERÍA",
         );
       }
     } catch (error) {
       console.error("Error al grabar el video:", error);
-      showToast("ERROR AL GRABAR VIDEO");
+      showToast("LA GRABACIÓN SE PERDIÓ EN LA NIEBLA: INTÉNTALO DE NUEVO");
     } finally {
       const doneFinalize = finishFinalization.current;
       finishFinalization.current = null;

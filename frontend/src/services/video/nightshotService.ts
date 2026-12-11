@@ -9,13 +9,13 @@ const nightshot =
 
 export function ensureNightshotAvailable(): void {
   if (!nightshot) {
-    throw new Error("NIGHTSHOT REQUIERE INSTALAR LA NUEVA COMPILACIÓN");
+    throw new Error("OJOS DE LA NOCHE REQUIERE INSTALAR LA NUEVA VERSIÓN");
   }
 }
 
 export async function exportNightshot(uri: string): Promise<string> {
   if (!nightshot) {
-    throw new Error("NIGHTSHOT REQUIERE INSTALAR LA NUEVA COMPILACIÓN");
+    throw new Error("OJOS DE LA NOCHE REQUIERE INSTALAR LA NUEVA VERSIÓN");
   }
   return nightshot.exportAsync(uri);
 }

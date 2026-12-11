@@ -37,7 +37,12 @@ function DarkCameraTemplateImpl({
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <TopControlBar
           onOpenSettings={actions.openSettings}
-          onFlipCamera={actions.toggleCameraFacing}
+          flash={state.flash}
+          setFlash={actions.setFlash}
+          enableTorch={state.enableTorch}
+          setEnableTorch={actions.setEnableTorch}
+          timerSeconds={state.timerSeconds}
+          setTimerSeconds={actions.setTimerSeconds}
           isBusy={state.isBusy}
           isRecording={state.isRecording}
         />
@@ -65,12 +70,10 @@ function DarkCameraTemplateImpl({
           availableFilters={state.availableFilters}
           filterIntensity={state.filterIntensity}
           onChangeFilterIntensity={actions.changeFilterIntensity}
-          showFilterBar={state.showFilterBar}
+          showFilterBar
           onSelectFilter={actions.selectFilter}
           showParanormalOverlay={state.showParanormalOverlay}
           showGuides={state.showGuides}
-          lastPhoto={state.lastPhoto}
-          onOpenPhotoPreview={actions.openPhotoPreview}
           isRecording={state.isRecording}
           isBusy={state.isBusy}
           shutterFlashAnim={animations.shutterFlashAnim}
@@ -92,26 +95,21 @@ function DarkCameraTemplateImpl({
           onTakePicture={actions.takePicture}
           onToggleVideo={actions.toggleVideoRecording}
           recordPulseAnim={animations.recordPulseAnim}
+          lastPhoto={state.lastPhoto}
+          onOpenPhotoPreview={actions.openPhotoPreview}
+          onFlipCamera={actions.toggleCameraFacing}
         />
         <CaptureProgress phase={state.capturePhase} />
       </SafeAreaView>
       <DarkSettingsModal
         visible={state.settingsVisible}
         onClose={actions.closeSettings}
-        flash={state.flash}
-        setFlash={actions.setFlash}
-        enableTorch={state.enableTorch}
-        setEnableTorch={actions.setEnableTorch}
-        timerSeconds={state.timerSeconds}
-        setTimerSeconds={actions.setTimerSeconds}
         photoQuality={state.photoQuality}
         setPhotoQuality={actions.setPhotoQuality}
         videoQuality={state.videoQuality}
         setVideoQuality={actions.setVideoQuality}
         filterCollection={state.filterCollection}
         onSelectFilterCollection={actions.selectFilterCollection}
-        showFilterBar={state.showFilterBar}
-        setShowFilterBar={actions.setShowFilterBar}
         showParanormalOverlay={state.showParanormalOverlay}
         setShowParanormalOverlay={actions.setShowParanormalOverlay}
         showGuides={state.showGuides}
@@ -128,6 +126,10 @@ function DarkCameraTemplateImpl({
         filterName={state.lastPhoto?.filterName}
         intensity={state.lastPhoto?.intensity}
         showParanormalOverlay={state.lastPhoto?.showParanormalOverlay}
+        entityId={state.lastPhoto?.entity?.entityId}
+        entitySide={state.lastPhoto?.entity?.side}
+        shotFraming={state.lastPhoto?.entity?.shotFraming}
+        faceEffect={state.lastPhoto?.faceEffect}
         visible={state.previewModalVisible}
         onClose={actions.closePhotoPreview}
       />

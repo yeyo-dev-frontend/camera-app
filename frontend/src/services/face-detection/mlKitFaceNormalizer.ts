@@ -61,13 +61,11 @@ function centroidOfPoints(
   points: readonly NormalizedPoint[],
 ): NormalizedPoint | null {
   if (!points.length) return null;
-  let sx = 0;
-  let sy = 0;
-  for (let i = 0; i < points.length; i++) {
-    sx += points[i].x;
-    sy += points[i].y;
-  }
-  return { x: sx / points.length, y: sy / points.length };
+  const total = points.reduce(
+    (acc, point) => ({ x: acc.x + point.x, y: acc.y + point.y }),
+    { x: 0, y: 0 },
+  );
+  return { x: total.x / points.length, y: total.y / points.length };
 }
 
 function mapContour(
@@ -75,11 +73,7 @@ function mapContour(
   proj: FrameProjection,
 ): NormalizedPoint[] | undefined {
   if (!raw || raw.length < 3 || !raw.every(isFinitePoint)) return undefined;
-  const mapped: NormalizedPoint[] = new Array(raw.length);
-  for (let i = 0; i < raw.length; i++) {
-    mapped[i] = mapMlKitPoint(raw[i], proj);
-  }
-  return mapped;
+  return raw.map((point) => mapMlKitPoint(point, proj));
 }
 
 function computeNormalizedBounds(

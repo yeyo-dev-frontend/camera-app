@@ -35,6 +35,18 @@ test("NOIR produces equal RGB values and preserves alpha", () => {
   assert.deepEqual(matrix.slice(15), [0, 0, 0, 1, 0]);
 });
 
+test("ABISMO darkens midtones into deep crimson-abyssal shadows instead of brightening", () => {
+  const abismo = resolveFilter(getFilterById("abismo"), 1);
+  const m = abismo.colorMatrix;
+  // Evaluate midtone gray RGB=(0.5, 0.5, 0.5)
+  const outR = m[0] * 0.5 + m[1] * 0.5 + m[2] * 0.5 + m[4];
+  const outG = m[5] * 0.5 + m[6] * 0.5 + m[7] * 0.5 + m[9];
+  const outB = m[10] * 0.5 + m[11] * 0.5 + m[12] * 0.5 + m[14];
+  assert.ok(outR < 0.36 && outG < 0.28 && outB < 0.42);
+  assert.ok(abismo.vignetteColor !== "transparent");
+  assert.ok(abismo.grainOpacity >= 0.1);
+});
+
 test("half intensity interpolates color grading without mutating presets", () => {
   const preset = getFilterById("vhs");
   const before = JSON.stringify(preset);

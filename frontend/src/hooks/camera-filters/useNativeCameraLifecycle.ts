@@ -121,6 +121,14 @@ export function useNativeCameraLifecycle(
     mlKitFaceSync,
   });
 
+  useEffect(
+    () => () => {
+      ready.current = false;
+      onReadyChange(false);
+    },
+    [onReadyChange],
+  );
+
   const reportError = useCallback(
     (cause: unknown) => {
       ready.current = false;

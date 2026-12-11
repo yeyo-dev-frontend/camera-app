@@ -9,6 +9,7 @@ import type {
   TimerSeconds,
 } from "../types/camera";
 import type { FilterCollectionKey } from "../types/filters";
+import type { ParanormalEntityId } from "../types/paranormalEntity";
 
 export interface HorrorAssetsMap {
   readonly shutterLens: ImageSourcePropType;
@@ -28,6 +29,16 @@ export const HORROR_ASSETS: HorrorAssetsMap = {
   facePossessed: require("../../assets/horror-face-possessed.png"),
   faceSmile: require("../../assets/horror-face-smile.png"),
   faceWraith: require("../../assets/horror-face-wraith.png"),
+};
+
+export const HORROR_ENTITY_ASSETS: Record<ParanormalEntityId, number> = {
+  watcher_shoulder: require("../../assets/entities/entity-watcher-shoulder.png"),
+  doorway_lurker: require("../../assets/entities/entity-doorway-lurker.png"),
+  passing_wraith: require("../../assets/entities/entity-passing-wraith.png"),
+  tall_shadow_man: require("../../assets/entities/entity-tall-shadow-man.png"),
+  ceiling_crawler: require("../../assets/entities/entity-ceiling-crawler.png"),
+  reaching_hands: require("../../assets/entities/entity-reaching-hands.png"),
+  bloody_handprint: require("../../assets/horror-handprint.png"),
 };
 
 export interface HorrorFontAssetsMap {
@@ -53,23 +64,23 @@ export const CAMERA_MODES: {
 };
 
 export const TIMER_OPTIONS: readonly SegmentedOption<TimerSeconds>[] = [
-  { key: 0, label: "OFF" },
-  { key: 3, label: "3S" },
-  { key: 5, label: "5S" },
+  { key: 0, label: "YA" },
+  { key: 3, label: "3 LATIDOS" },
+  { key: 5, label: "5 LATIDOS" },
 ];
 
 export const PHOTO_QUALITY_OPTIONS: readonly SegmentedOption<PhotoQuality>[] = [
-  { key: "standard", label: "ESTÁNDAR" },
-  { key: "high", label: "ALTA" },
-  { key: "max", label: "MÁXIMA" },
+  { key: "standard", label: "BRUMA" },
+  { key: "high", label: "NÍTIDA" },
+  { key: "max", label: "REVELACIÓN" },
 ];
 
 export const FILTER_COLLECTION_OPTIONS: readonly SegmentedOption<FilterCollectionKey>[] =
   [
-    { key: "all", label: "COMPLETA" },
+    { key: "all", label: "TODO EL GRIMORIO" },
     { key: "espectral", label: "ESPECTRAL" },
     { key: "ocultista", label: "OCULTISTA" },
-    { key: "clasica", label: "BASE" },
+    { key: "clasica", label: "LO ESENCIAL" },
   ];
 
 export const PHOTO_QUALITY_CONFIG: Record<

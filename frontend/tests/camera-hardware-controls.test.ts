@@ -58,10 +58,10 @@ test("clampExposureBias and resolveNativeExposureBias respect hardware EV limits
 test("formatZoomLabel, formatExposureLabel, and formatBrightnessLabel produce HUD-ready strings", () => {
   assert.equal(formatZoomLabel(1), "1.0x");
   assert.equal(formatZoomLabel(2.5), "2.5x");
-  assert.equal(formatExposureLabel(0), "0.0 EV");
-  assert.equal(formatExposureLabel(1.5), "+1.5 EV");
-  assert.equal(formatExposureLabel(-1), "-1.0 EV");
-  assert.equal(formatBrightnessLabel(-1.5), "OSCURO");
-  assert.equal(formatBrightnessLabel(0), "NORMAL");
-  assert.equal(formatBrightnessLabel(1.5), "CLARO");
+  assert.equal(formatExposureLabel(0), "0.0");
+  assert.equal(formatExposureLabel(1.5), "+1.5");
+  assert.equal(formatExposureLabel(-1), "-1.0");
+  assert.equal(formatBrightnessLabel(-1.5), "TINIEBLAS");
+  assert.equal(formatBrightnessLabel(0), "PENUMBRA");
+  assert.equal(formatBrightnessLabel(1.5), "CLARIDAD");
 });

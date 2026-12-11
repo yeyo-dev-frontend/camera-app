@@ -70,9 +70,11 @@ export function useNativeCameraControl({
     cameraRef,
     () => ({
       async takePictureAsync() {
-        if (!ready.current || !isActive) {
+        const isReady = ready.current || Boolean(session.current?.controller);
+        if (!isReady || !isActive) {
           throw new Error("La cámara todavía no está lista.");
         }
+        ready.current = true;
         const liveSnapshot = mlKitFaceSync?.getBlocking();
         const liveFace =
           liveSnapshot?.face &&
@@ -93,7 +95,8 @@ export function useNativeCameraControl({
         };
       },
       async focusAtPoint(viewPoint: FocusViewPoint) {
-        if (!ready.current || !isActive || !session.current?.focusTo) {
+        const isReady = ready.current || Boolean(session.current?.controller);
+        if (!isReady || !isActive || !session.current?.focusTo) {
           return false;
         }
         const opts: FocusOptions = {

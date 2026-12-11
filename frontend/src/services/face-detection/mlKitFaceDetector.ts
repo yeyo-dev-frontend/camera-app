@@ -102,16 +102,11 @@ function selectPrimaryFace(
   faces: readonly MlKitFaceLike[],
 ): MlKitFaceLike | null {
   if (!faces?.length) return null;
-  let best = faces[0];
-  let bestArea = best.bounds.width * best.bounds.height;
-  for (let i = 1; i < faces.length; i++) {
-    const area = faces[i].bounds.width * faces[i].bounds.height;
-    if (area > bestArea) {
-      best = faces[i];
-      bestArea = area;
-    }
-  }
-  return best;
+  return faces.reduce((best, candidate) => {
+    const bestArea = best.bounds.width * best.bounds.height;
+    const candidateArea = candidate.bounds.width * candidate.bounds.height;
+    return candidateArea > bestArea ? candidate : best;
+  });
 }
 
 export function createLiveMlKitFaceOutput({

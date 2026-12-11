@@ -25,11 +25,8 @@ export function useEvidenceCardActions(
   params: CaptureSpectralScanParams,
   report: ParanormalReport | null,
 ) {
-  const { photoUri, filterName, intensity } = params;
-  const key =
-    photoUri && report
-      ? JSON.stringify([photoUri, report, filterName, intensity])
-      : null;
+  const { photoUri } = params;
+  const key = photoUri && report ? JSON.stringify([photoUri, report]) : null;
   const cache = useMemo(
     () => createEvidenceCardCache(deleteTempFileQuietly),
     [],
@@ -77,7 +74,6 @@ export function useEvidenceCardActions(
             generateHorrorEvidenceCard({
               photoUri,
               report,
-              filterLabel: `FILTRO · ${filterName} (${Math.round(intensity * 100)}%)`,
             }),
           ),
           kind === "share"
@@ -126,7 +122,7 @@ export function useEvidenceCardActions(
         if (mounted.current) setAction(null);
       }
     },
-    [photoUri, report, key, cache, filterName, intensity, params],
+    [photoUri, report, key, cache, params],
   );
 
   const cardUri = card?.key === key ? (card?.uri ?? null) : null;

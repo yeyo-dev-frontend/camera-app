@@ -1,5 +1,12 @@
 import type { SkPicture } from "@shopify/react-native-skia";
-import { useImperativeHandle, useMemo, type Ref } from "react";
+import {
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  type Ref,
+} from "react";
 import type { LayoutChangeEvent } from "react-native";
 import type { SharedValue } from "react-native-reanimated";
 import {
@@ -56,6 +63,16 @@ export function useAndroidCameraSession(
     () => [...outputs, frameOutput],
     [outputs, frameOutput],
   );
+  const startedRef = useRef(false);
+  const handleStarted = useCallback(() => {
+    startedRef.current = true;
+    onStarted?.();
+  }, [onStarted]);
+  const handleStopped = useCallback(() => {
+    startedRef.current = false;
+    onStopped?.();
+  }, [onStopped]);
+
   const controller = useCamera({
     device,
     isActive,
@@ -63,10 +80,24 @@ export function useAndroidCameraSession(
     mirrorMode: device === "front" ? "on" : "auto",
     constraints,
     orientationSource,
-    onStarted,
-    onStopped,
+    onStarted: handleStarted,
+    onStopped: handleStopped,
     onError,
   });
+
+  // Recover readiness if Fast Refresh or a listener race left an already-active
+  // session streaming without re-emitting onStarted.
+  useEffect(() => {
+    if (!isActive || !controller || startedRef.current) return;
+    const syncIfStreaming = () => {
+      if (!startedRef.current && metaSync.getBlocking().frameWidth > 0) {
+        handleStarted();
+      }
+    };
+    syncIfStreaming();
+    const timer = setTimeout(syncIfStreaming, 150);
+    return () => clearTimeout(timer);
+  }, [isActive, controller, metaSync, handleStarted]);
 
   useImperativeHandle(
     ref,

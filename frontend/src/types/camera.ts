@@ -9,6 +9,7 @@ import type {
   ResolvedFilter,
 } from "./filters";
 import type { ParanormalPhase } from "./paranormal";
+import type { CapturedEntityMetadata } from "./paranormalEntity";
 
 export type { FaceEffectMode };
 
@@ -75,6 +76,8 @@ export interface CapturedPhotoInfo {
   readonly intensity: number;
   readonly showParanormalOverlay: boolean;
   readonly filterName: string;
+  readonly entity?: CapturedEntityMetadata | null;
+  readonly faceEffect?: FaceEffectMode;
 }
 
 export interface FocusPoint2D {

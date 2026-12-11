@@ -18,18 +18,21 @@ export class EvidenceCardService {
     now: Date = new Date(),
   ): EvidenceDossier {
     const analysis = this.analyzer.analyzeCapture(payload, now);
+    const sealCode = `SIGIL-${analysis.checksum.slice(0, 6)}`;
+    const phaseInfo = analysis.phaseLabel || "UMBRAL ACTIVO";
     const summaryText = [
-      `[${analysis.caseId}] CLASIFICACIÓN: ${analysis.threatLevel}`,
-      `FILTRO: ${analysis.filterName} (${analysis.intensity}%)`,
-      `LECTURA EMF: ${analysis.emfReading} | FRECUENCIA: ${analysis.frequencyHz} | ΔT: ${analysis.temperatureDrop}`,
-      `ANOMALÍA: ${analysis.anomalyType}`,
-      `DICTAMEN: ${analysis.verdict}`,
-      `HASH: ${analysis.checksum}`,
+      `[${analysis.caseId}] DIAGNÓSTICO PARANORMAL · RIESGO ${analysis.threatLevel}`,
+      `FASE ESPECTRAL: ${phaseInfo} · SELLO ${sealCode}`,
+      `PRESENCIA EMF: ${analysis.emfReading} | PSICOFONÍA: ${analysis.frequencyHz} | FRÍO MORTAL: ${analysis.temperatureDrop}`,
+      `ENTIDAD DETECTADA: ${analysis.anomalyType}`,
+      `DICTAMEN FORENSE: ${analysis.verdict}`,
+      `SUSURRO CAPTADO: ${analysis.whisper}`,
+      `HASH: ${analysis.checksum} · ARCHIVO FORENSE`,
     ].join("\n");
 
     return {
-      classification: "NIVEL 4 · EVIDENCIA ESPECTRAL",
-      sealCode: `SIGIL-${analysis.checksum.slice(0, 6)}`,
+      classification: "DIAGNÓSTICO PARANORMAL · EXPEDIENTE MALDITO",
+      sealCode,
       summaryText,
       analysis,
     };

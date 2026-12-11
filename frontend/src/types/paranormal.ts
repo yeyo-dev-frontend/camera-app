@@ -1,4 +1,10 @@
+import type { FaceEffectMode } from "./faceDetection";
 import type { FilterPreset } from "./filters";
+import type {
+  EntityAnchorSide,
+  ParanormalEntityId,
+  ShotFraming,
+} from "./paranormalEntity";
 
 export type ThreatLevel = "CRÍTICO" | "ALTO" | "MODERADO" | "LATENTE";
 
@@ -29,6 +35,7 @@ export interface ParanormalReport {
   readonly temperatureDrop: string;
   readonly anomalyType: string;
   readonly verdict: string;
+  readonly whisper?: string;
   readonly phaseLabel?: string;
   readonly checksum: string;
   readonly analyzedAt?: string;
@@ -47,6 +54,10 @@ export interface AnalyzeCaptureRequest {
   readonly filterName?: string;
   readonly intensity?: number;
   readonly showParanormalOverlay?: boolean;
+  readonly entityId?: ParanormalEntityId | null;
+  readonly entitySide?: EntityAnchorSide | null;
+  readonly shotFraming?: ShotFraming | null;
+  readonly faceEffect?: FaceEffectMode;
   readonly report?: ParanormalReport | null;
 }
 
@@ -56,4 +67,8 @@ export interface CaptureSpectralScanParams {
   readonly filterName: string;
   readonly intensity: number;
   readonly showParanormalOverlay: boolean;
+  readonly entityId?: ParanormalEntityId | null;
+  readonly entitySide?: EntityAnchorSide | null;
+  readonly shotFraming?: ShotFraming | null;
+  readonly faceEffect?: FaceEffectMode;
 }

@@ -1,9 +1,15 @@
 import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
-import { Modal, ScrollView } from "react-native";
+import { Modal, ScrollView, useWindowDimensions } from "react-native";
 
 import { GLOW_SHADOWS } from "../../../constants/shadows";
 import { useCaptureSpectralScan } from "../../../hooks/paranormal-scan/useCaptureSpectralScan";
+import type { FaceEffectMode } from "../../../types/faceDetection";
+import type {
+  EntityAnchorSide,
+  ParanormalEntityId,
+  ShotFraming,
+} from "../../../types/paranormalEntity";
 import { Box, Img, PressArea } from "../../atoms";
 import { HorrorCardPreviewView } from "../../molecules/paranormal-report/HorrorCardPreviewView";
 import { ParanormalScannerCard } from "../../molecules/paranormal-report/ParanormalScannerCard";
@@ -15,6 +21,10 @@ export interface PhotoPreviewModalProps {
   readonly filterName?: string;
   readonly intensity?: number;
   readonly showParanormalOverlay?: boolean;
+  readonly entityId?: ParanormalEntityId | null;
+  readonly entitySide?: EntityAnchorSide | null;
+  readonly shotFraming?: ShotFraming | null;
+  readonly faceEffect?: FaceEffectMode;
   readonly visible: boolean;
   readonly onClose: () => void;
 }
@@ -25,9 +35,15 @@ function PhotoPreviewModalImpl({
   filterName = "ABISMO",
   intensity = 1,
   showParanormalOverlay = true,
+  entityId = null,
+  entitySide = null,
+  shotFraming = null,
+  faceEffect = "off",
   visible,
   onClose,
 }: PhotoPreviewModalProps) {
+  const { height: windowHeight } = useWindowDimensions();
+
   const {
     report,
     loading,
@@ -46,11 +62,16 @@ function PhotoPreviewModalImpl({
     filterName,
     intensity,
     showParanormalOverlay,
+    entityId,
+    entitySide,
+    shotFraming,
+    faceEffect,
   });
 
   if (!visible || !photoUri) return null;
 
   const showingCard = Boolean(cardPreviewVisible && cardUri);
+  const scrollMaxHeight = Math.max(360, Math.round(windowHeight * 0.78));
 
   return (
     <Modal
@@ -59,14 +80,15 @@ function PhotoPreviewModalImpl({
       animationType="fade"
       onRequestClose={showingCard ? handleCloseCardPreview : onClose}
     >
-      <PressArea
-        className="flex-1 bg-black/90 items-center justify-center p-5"
-        onPress={onClose}
-      >
+      <Box className="flex-1 items-center justify-center p-5">
         <PressArea
+          className="absolute inset-0 bg-black/90"
+          onPress={onClose}
+          accessibilityLabel="Cerrar diagnóstico"
+        />
+        <Box
           style={GLOW_SHADOWS.modal}
-          className="w-full max-w-[370px] max-h-[90%] rounded-[4px] border border-crimson-500/75 bg-obsidian-900 overflow-hidden"
-          onPress={() => {}}
+          className="w-full max-w-[370px] rounded-[4px] border border-crimson-500/75 bg-obsidian-900 overflow-hidden"
         >
           <LinearGradient
             colors={["#140608", "#070709"]}
@@ -74,7 +96,7 @@ function PhotoPreviewModalImpl({
           >
             <ModalHeaderBar
               title={
-                showingCard ? "TARJETA DE EVIDENCIA" : `CAPTURA · ${filterName}`
+                showingCard ? "EXPEDIENTE MALDITO" : "DIAGNÓSTICO DE CAPTURA"
               }
               onClose={showingCard ? handleCloseCardPreview : onClose}
               showDot
@@ -91,8 +113,17 @@ function PhotoPreviewModalImpl({
               onShare={handleShare}
             />
           ) : (
-            <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
-              <Box className="w-full aspect-[3/4] max-h-[420px] bg-black">
+            <ScrollView
+              style={{ maxHeight: scrollMaxHeight }}
+              bounces={false}
+              nestedScrollEnabled
+              showsVerticalScrollIndicator={false}
+            >
+              <Box
+                className={`w-full bg-black items-center justify-center ${
+                  report ? "h-[285px]" : "aspect-[3/4] max-h-[420px]"
+                }`}
+              >
                 <Img
                   source={{ uri: photoUri }}
                   className="w-full h-full"
@@ -110,8 +141,8 @@ function PhotoPreviewModalImpl({
               />
             </ScrollView>
           )}
-        </PressArea>
-      </PressArea>
+        </Box>
+      </Box>
     </Modal>
   );
 }
