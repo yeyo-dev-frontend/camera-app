@@ -13,6 +13,10 @@ import {
 } from "@shopify/react-native-skia";
 
 import type { FrameGeometry, ResolvedFilter } from "../../types/filters";
+import {
+  CHROMATIC_CYAN_FALLBACK,
+  CHROMATIC_RED_FALLBACK,
+} from "./chromaticMatrices.ts";
 import { drawOrientedImage } from "./drawBaseImage.ts";
 
 declare global {
@@ -69,28 +73,7 @@ export function drawChromaticAberration(
     outW,
     outH,
     shift,
-    filter.chromaticRedMatrix ?? [
-      0.95,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0.32 * filter.intensity,
-      0,
-    ],
+    filter.chromaticRedMatrix ?? CHROMATIC_RED_FALLBACK(filter.intensity),
   );
   drawShiftedChannel(
     canvas,
@@ -102,28 +85,7 @@ export function drawChromaticAberration(
     outW,
     outH,
     -shift,
-    filter.chromaticCyanMatrix ?? [
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0.32,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0.95,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0.3 * filter.intensity,
-      0,
-    ],
+    filter.chromaticCyanMatrix ?? CHROMATIC_CYAN_FALLBACK(filter.intensity),
   );
 }
 
