@@ -107,7 +107,12 @@ export function drawBlackTears(
   }
 }
 
-/** Two curved horns rising from the forehead (DEMONIO). */
+/**
+ * Two thick, ridged horns that tear out of the forehead (DEMONIO).
+ * Each horn is a tapered tube built along a cubic centre line, shaded like
+ * dark keratin with growth rings, a rim highlight and bloody torn skin at
+ * the base, so it reads as a solid object instead of a flat cut-out.
+ */
 export function drawDemonHorns(
   canvas: SkCanvas,
   paint: SkPaint,
@@ -127,49 +132,217 @@ export function drawDemonHorns(
       y: f.my + f.ay * f.d * along * side + uy * f.d * up,
     };
   };
-  const blur = Skia.MaskFilter.MakeBlur(
+  const STEPS = 18;
+  const soft = Skia.MaskFilter.MakeBlur(
     BlurStyle.Normal,
-    Math.max(0.8, f.d * 0.012),
+    Math.max(0.6, f.d * 0.006),
     true,
   );
-  for (const side of [-1, 1]) {
-    const b1 = pt(side, 0.3, 0.62);
-    const b2 = pt(side, 0.62, 0.55);
-    const c1 = pt(side, 0.36, 1.12);
-    const tip = pt(side, 0.86, 1.42);
-    const c2 = pt(side, 0.86, 0.95);
-    const builder = Skia.PathBuilder.Make();
-    builder.moveTo(b1.x, b1.y);
-    builder.quadTo(c1.x, c1.y, tip.x, tip.y);
-    builder.quadTo(c2.x, c2.y, b2.x, b2.y);
-    builder.close();
-    const path = builder.detach();
-    builder.dispose();
-    const base = pt(side, 0.46, 0.58);
-    const shader = Skia.Shader.MakeLinearGradient(
-      Skia.Point(base.x, base.y),
-      Skia.Point(tip.x, tip.y),
-      [
-        Skia.Color("rgba(40, 4, 6, 0.96)"),
-        Skia.Color("rgba(120, 18, 14, 0.96)"),
-        Skia.Color("rgba(18, 6, 6, 0.98)"),
-      ],
-      [0, 0.55, 1],
-      TileMode.Clamp,
-    );
-    try {
-      paint.setShader(shader);
-      paint.setMaskFilter(blur);
+  const wide = Skia.MaskFilter.MakeBlur(
+    BlurStyle.Normal,
+    Math.max(1.5, f.d * 0.05),
+    true,
+  );
+  try {
+    for (const side of [-1, 1]) {
+      // Root at the hairline, sweep outward, then hook back in at the tip.
+      const p0 = pt(side, 0.42, 0.92);
+      const p1 = pt(side, 0.84, 1.18);
+      const p2 = pt(side, 0.9, 1.72);
+      const p3 = pt(side, 0.62, 2.02);
+      const at = (t: number) => {
+        "worklet";
+        const u = 1 - t;
+        const a = u * u * u;
+        const b = 3 * u * u * t;
+        const c = 3 * u * t * t;
+        const e = t * t * t;
+        return {
+          x: a * p0.x + b * p1.x + c * p2.x + e * p3.x,
+          y: a * p0.y + b * p1.y + c * p2.y + e * p3.y,
+        };
+      };
+      const baseW = f.d * 0.2;
+      const left: { x: number; y: number }[] = [];
+      const right: { x: number; y: number }[] = [];
+      const mids: {
+        x: number;
+        y: number;
+        nx: number;
+        ny: number;
+        w: number;
+      }[] = [];
+      for (let i = 0; i <= STEPS; i++) {
+        const t = i / STEPS;
+        const c = at(t);
+        const n0 = at(Math.max(0, t - 0.02));
+        const n1 = at(Math.min(1, t + 0.02));
+        const tx = n1.x - n0.x;
+        const ty = n1.y - n0.y;
+        const tl = Math.max(1e-3, Math.hypot(tx, ty));
+        const nx = -ty / tl;
+        const ny = tx / tl;
+        const w = baseW * Math.pow(1 - t, 0.85) + f.d * 0.004;
+        left.push({ x: c.x + nx * w, y: c.y + ny * w });
+        right.push({ x: c.x - nx * w, y: c.y - ny * w });
+        mids.push({ x: c.x, y: c.y, nx, ny, w });
+      }
+
+      // 1. Torn skin and blood where the horn breaks through.
+      const root = mids[0];
       paint.setBlendMode(BlendMode.SrcOver);
-      canvas.drawPath(path, paint);
-    } finally {
-      paint.setShader(null);
+      paint.setStyle(PaintStyle.Fill);
+      paint.setMaskFilter(wide);
+      paint.setColor(Skia.Color("rgba(92, 2, 8, 0.8)"));
+      canvas.drawOval(
+        Skia.XYWHRect(
+          root.x - baseW * 1.5,
+          root.y - baseW * 0.7,
+          baseW * 3,
+          baseW * 1.4,
+        ),
+        paint,
+      );
       paint.setMaskFilter(null);
-      shader.dispose();
-      path.dispose();
+
+      // 2. Horn body: dark keratin, lighter in the middle, charred tip.
+      const builder = Skia.PathBuilder.Make();
+      builder.moveTo(left[0].x, left[0].y);
+      for (let i = 1; i < left.length; i++)
+        builder.lineTo(left[i].x, left[i].y);
+      for (let i = right.length - 1; i >= 0; i--)
+        builder.lineTo(right[i].x, right[i].y);
+      builder.close();
+      const body = builder.detach();
+      builder.dispose();
+      const tip = mids[mids.length - 1];
+      const along = Skia.Shader.MakeLinearGradient(
+        Skia.Point(root.x, root.y),
+        Skia.Point(tip.x, tip.y),
+        [
+          Skia.Color("rgb(58, 22, 14)"),
+          Skia.Color("rgb(74, 32, 20)"),
+          Skia.Color("rgb(40, 16, 10)"),
+          Skia.Color("rgb(8, 4, 3)"),
+        ],
+        [0, 0.35, 0.72, 1],
+        TileMode.Clamp,
+      );
+      try {
+        paint.setShader(along);
+        paint.setMaskFilter(soft);
+        canvas.drawPath(body, paint);
+      } finally {
+        paint.setShader(null);
+        along.dispose();
+      }
+
+      // 3. Cylindrical shading: dark core edge + warm rim highlight.
+      paint.setStyle(PaintStyle.Stroke);
+      paint.setStrokeCap(StrokeCap.Round);
+      for (let i = 0; i < mids.length - 1; i++) {
+        const m0 = mids[i];
+        const m1 = mids[i + 1];
+        const fade = 1 - i / mids.length;
+        // shadow side
+        paint.setColor(Skia.Color(`rgba(5, 2, 1, ${0.55 * fade})`));
+        paint.setStrokeWidth(Math.max(1, m0.w * 0.55));
+        canvas.drawLine(
+          m0.x - m0.nx * m0.w * 0.62,
+          m0.y - m0.ny * m0.w * 0.62,
+          m1.x - m1.nx * m1.w * 0.62,
+          m1.y - m1.ny * m1.w * 0.62,
+          paint,
+        );
+        // light side
+        paint.setColor(Skia.Color(`rgba(255, 196, 160, ${0.22 * fade})`));
+        paint.setStrokeWidth(Math.max(0.8, m0.w * 0.2));
+        canvas.drawLine(
+          m0.x + m0.nx * m0.w * 0.5,
+          m0.y + m0.ny * m0.w * 0.5,
+          m1.x + m1.nx * m1.w * 0.5,
+          m1.y + m1.ny * m1.w * 0.5,
+          paint,
+        );
+      }
+
+      // 4. Growth rings across the horn.
+      paint.setStrokeWidth(Math.max(0.8, f.d * 0.009));
+      for (let i = 2; i < mids.length - 3; i += 2) {
+        const m = mids[i];
+        const ring = Skia.PathBuilder.Make();
+        const tipward = mids[i + 1];
+        const bx = (tipward.x - m.x) * 0.6;
+        const by = (tipward.y - m.y) * 0.6;
+        ring.moveTo(m.x + m.nx * m.w * 0.95, m.y + m.ny * m.w * 0.95);
+        ring.quadTo(
+          m.x + bx,
+          m.y + by,
+          m.x - m.nx * m.w * 0.95,
+          m.y - m.ny * m.w * 0.95,
+        );
+        const ringPath = ring.detach();
+        ring.dispose();
+        paint.setColor(Skia.Color("rgba(12, 4, 2, 0.6)"));
+        canvas.drawPath(ringPath, paint);
+        ringPath.dispose();
+      }
+      paint.setMaskFilter(null);
+
+      // 5. Outline so the silhouette stays crisp over bright backgrounds.
+      paint.setColor(Skia.Color("rgba(6, 2, 1, 0.75)"));
+      paint.setStrokeWidth(Math.max(0.8, f.d * 0.008));
+      canvas.drawPath(body, paint);
+      body.dispose();
+
+      // 6. Thick blood running down the forehead from the wound:
+      // tapered streaks with a heavy drop and a wet highlight.
+      const drips = [
+        { o: -0.65, l: 0.34, w: 0.034 },
+        { o: 0.1, l: 0.22, w: 0.026 },
+        { o: 0.7, l: 0.5, w: 0.04 },
+      ];
+      paint.setStyle(PaintStyle.Fill);
+      for (const dr of drips) {
+        const sx = root.x + root.nx * baseW * dr.o;
+        const sy = root.y + root.ny * baseW * dr.o;
+        const ex = sx + f.dx * f.d * dr.l;
+        const ey = sy + f.dy * f.d * dr.l;
+        const wTop = f.d * dr.w;
+        const wEnd = wTop * 0.7;
+        drawFeatheredPolygon(
+          canvas,
+          paint,
+          [
+            { x: (sx - f.ax * wTop) / outW, y: (sy - f.ay * wTop) / outH },
+            { x: (ex - f.ax * wEnd) / outW, y: (ey - f.ay * wEnd) / outH },
+            { x: (ex + f.ax * wEnd) / outW, y: (ey + f.ay * wEnd) / outH },
+            { x: (sx + f.ax * wTop) / outW, y: (sy + f.ay * wTop) / outH },
+          ],
+          outW,
+          outH,
+          "rgba(96, 2, 8, 0.92)",
+          Math.max(0.6, f.d * 0.004),
+        );
+        paint.setColor(Skia.Color("rgba(110, 4, 10, 0.95)"));
+        canvas.drawCircle(ex, ey, wEnd * 1.25, paint);
+        paint.setColor(Skia.Color("rgba(255, 140, 140, 0.35)"));
+        canvas.drawCircle(
+          ex - f.ax * wEnd * 0.45,
+          ey - f.ay * wEnd * 0.45,
+          Math.max(0.6, wEnd * 0.4),
+          paint,
+        );
+      }
+      paint.setStyle(PaintStyle.Fill);
     }
+  } finally {
+    paint.setMaskFilter(null);
+    paint.setStyle(PaintStyle.Fill);
+    paint.setBlendMode(BlendMode.SrcOver);
+    soft.dispose();
+    wide.dispose();
   }
-  blur.dispose();
 }
 
 /** Fiery demon irises inside blackened eyes (DEMONIO). */
