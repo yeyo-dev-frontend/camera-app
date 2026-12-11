@@ -179,3 +179,36 @@ export async function applyDarkFilterToPhoto({
     );
   }
 }
+
+let photoPipelineWarm: Promise<void> | null = null;
+
+/**
+ * The first filtered photo used to pay for loading the overlay textures and
+ * initialising the offscreen GPU context (~1.4 s vs ~0.5 s afterwards on the
+ * reference device). Doing that once while the viewfinder is idle moves the
+ * cost out of the shutter path. Safe to call repeatedly.
+ */
+export function warmUpPhotoPipeline(
+  faceEffect: FaceEffectMode = "off",
+): Promise<void> {
+  const textures =
+    faceEffect !== "off"
+      ? getHorrorFaceTextureSkImage(faceEffect).then(() => undefined)
+      : Promise.resolve();
+  photoPipelineWarm ??= (async () => {
+    await getGhostHandprintSkImage();
+    let surface: SkSurface | null = null;
+    try {
+      surface = createBestEffortSurface(16, 16);
+      surface.getCanvas().clear(Skia.Color("black"));
+      surface.flush(true);
+    } finally {
+      surface?.dispose();
+    }
+  })().catch(() => {
+    photoPipelineWarm = null;
+  });
+  return Promise.all([photoPipelineWarm, textures.catch(() => {})]).then(
+    () => undefined,
+  );
+}

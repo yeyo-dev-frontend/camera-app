@@ -1,4 +1,11 @@
-import { useCallback, useMemo, useRef, useState, type RefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import {
   CommonResolutions,
   useCameraDevice,
@@ -8,6 +15,7 @@ import {
 import type { Synchronizable } from "react-native-worklets";
 
 import { PHOTO_QUALITY_CONFIG } from "../../constants/theme";
+import { warmUpPhotoPipeline } from "../../services/skia-photo/skiaFilterService";
 import type {
   CameraControllerHandle,
   CameraFacing,
@@ -127,6 +135,13 @@ export function useNativeCameraLifecycle(
     setStarted(true);
     onReadyChange(true);
   }, [onReadyChange]);
+  useEffect(() => {
+    if (!started) return;
+    const timer = setTimeout(() => {
+      warmUpPhotoPipeline(faceEffect).catch(() => {});
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [started, faceEffect]);
   const handleStopped = useCallback(() => {
     ready.current = false;
     setStarted(false);
