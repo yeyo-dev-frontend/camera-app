@@ -29,21 +29,17 @@ function ShutterControlsImpl({
 
   return (
     <Box className="flex-1 h-[112px] mt-2 items-center justify-center">
-      {[CAMERA_MODES.PICTURE, CAMERA_MODES.VIDEO].map((buttonMode) => {
-        const isVideo = buttonMode === CAMERA_MODES.VIDEO;
-        return (
-          <ShutterLensButton
-            key={buttonMode}
-            isVideo={isVideo}
-            primary={isVideo === videoIsPrimary}
-            disabled={disabled || (!isVideo && isRecording)}
-            isBusy={isBusy}
-            isRecording={isRecording}
-            recordPulseAnim={recordPulseAnim}
-            onPress={isVideo ? onToggleVideo : onTakePicture}
-          />
-        );
-      })}
+      {/* Only the active mode's shutter: the FOTO / VIDEO tabs above already
+          switch modes, and a second lens button collided with flip camera. */}
+      <ShutterLensButton
+        isVideo={videoIsPrimary}
+        primary
+        disabled={disabled}
+        isBusy={isBusy}
+        isRecording={isRecording}
+        recordPulseAnim={recordPulseAnim}
+        onPress={videoIsPrimary ? onToggleVideo : onTakePicture}
+      />
       {isBusy && (
         <Paragraph className="absolute bottom-0 text-[#ecd8d3] text-[9px] tracking-[2px]">
           PROCESANDO

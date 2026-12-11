@@ -4,7 +4,7 @@ export type LightingMode = "off" | "auto" | "flash" | "torch";
 export type HudDisplayMode = "full" | "filters" | "clean";
 
 export const LIGHTING_OPTIONS: readonly SegmentedOption<LightingMode>[] = [
-  { key: "off", label: "PENUMBRA" },
+  { key: "off", label: "OSCURIDAD" },
   { key: "auto", label: "INSTINTO" },
   { key: "flash", label: "RELÁMPAGO" },
   { key: "torch", label: "ANTORCHA" },
