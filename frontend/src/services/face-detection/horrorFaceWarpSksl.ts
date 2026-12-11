@@ -29,6 +29,11 @@ half4 main(float2 xy) {
   float2 fNorm = fLocal / safeRadii;
   float fDist = length(fNorm);
   float faceMask = smoothstep(1.22, 0.36, fDist);
+  // Colour coverage: the whole head, forehead to chin and ear to ear, at full
+  // strength with only a short feather, so no bare skin shows at the edges.
+  float2 skinNorm = (fLocal - float2(0.0, -0.14 * safeRadii.y)) / (safeRadii * float2(1.08, 1.24));
+  float skinDist = length(skinNorm);
+  float skinMask = smoothstep(1.08, 0.82, skinDist);
 
   if (mode > 0.5 && mode < 1.5) {
     // POSEIDO: skeletal gaunt cheek hollows + demonic jaw drop on mouth open
@@ -183,34 +188,34 @@ half4 main(float2 xy) {
 
   if (mode > 0.5 && mode < 1.5) {
     // Pale corpse desaturation + crushed ominous shadows
-    half3 pale = mix(col.rgb, half3(lum * 0.94, lum * 0.93, lum * 0.90), half(faceMask * 0.56));
-    pale = pow(max(pale, half3(0.001)), half3(1.0 + faceMask * 0.15));
+    half3 pale = mix(col.rgb, half3(lum * 0.94, lum * 0.93, lum * 0.90), half(skinMask * 0.72));
+    pale = pow(max(pale, half3(0.001)), half3(1.0 + skinMask * 0.15));
     col.rgb = pale * half(bgDarken);
   } else if (mode >= 1.5 && mode < 2.5) {
     // Cold sickly high-contrast psychological horror tint
-    half3 cold = mix(col.rgb, half3(lum * 0.86, lum * 0.94, lum * 0.98), half(faceMask * 0.52));
-    cold = (cold - half3(0.5)) * half(1.0 + faceMask * 0.24) + half3(0.5);
+    half3 cold = mix(col.rgb, half3(lum * 0.86, lum * 0.94, lum * 0.98), half(skinMask * 0.68));
+    cold = (cold - half3(0.5)) * half(1.0 + skinMask * 0.24) + half3(0.5);
     col.rgb = clamp(cold, half3(0.0), half3(1.0)) * half(bgDarken * 0.94);
   } else if (mode >= 2.5 && mode < 3.5) {
     // Deathly pale moonlight ash tone + dark haunted surround
-    half3 wraith = mix(col.rgb, half3(lum * 0.84, lum * 0.95, lum * 1.05), half(faceMask * 0.78));
-    wraith = mix(wraith, wraith * wraith * half(1.42), half(faceMask * 0.34));
+    half3 wraith = mix(col.rgb, half3(lum * 0.84, lum * 0.95, lum * 1.05), half(skinMask * 0.78));
+    wraith = mix(wraith, wraith * wraith * half(1.42), half(skinMask * 0.34));
     col.rgb = clamp(wraith, half3(0.0), half3(1.0)) * half(mix(0.48, 1.0, smoothstep(1.95, 0.78, fDist)));
   } else if (mode >= 3.5 && mode < 4.5) {
     // Infernal red skin, crushed blacks, burning surround
-    half3 demon = mix(col.rgb, half3(lum * 1.32, lum * 0.34, lum * 0.22), half(faceMask * 0.74));
-    demon = (demon - half3(0.45)) * half(1.0 + faceMask * 0.35) + half3(0.45);
-    half3 ember = half3(0.2, 0.02, 0.0) * half((1.0 - faceMask) * 0.35);
+    half3 demon = mix(col.rgb, half3(lum * 1.32, lum * 0.34, lum * 0.22), half(skinMask * 0.74));
+    demon = (demon - half3(0.45)) * half(1.0 + skinMask * 0.35) + half3(0.45);
+    half3 ember = half3(0.2, 0.02, 0.0) * half((1.0 - skinMask) * 0.35);
     col.rgb = clamp(demon * half(bgDarken * 0.9) + ember, half3(0.0), half3(1.0));
   } else if (mode >= 4.5 && mode < 5.5) {
     // Bleached bone with deep shadows
-    half3 bone = mix(col.rgb, half3(lum * 1.08, lum * 1.03, lum * 0.9), half(faceMask * 0.88));
-    bone = pow(max(bone, half3(0.001)), half3(1.0 + faceMask * 0.55));
-    bone = (bone - half3(0.5)) * half(1.0 + faceMask * 0.45) + half3(0.5);
+    half3 bone = mix(col.rgb, half3(lum * 1.08, lum * 1.03, lum * 0.9), half(skinMask * 0.88));
+    bone = pow(max(bone, half3(0.001)), half3(1.0 + skinMask * 0.55));
+    bone = (bone - half3(0.5)) * half(1.0 + skinMask * 0.45) + half3(0.5);
     col.rgb = clamp(bone, half3(0.0), half3(1.0)) * half(mix(0.4, 1.0, smoothstep(1.9, 0.8, fDist)));
   } else if (mode >= 5.5) {
     // Waxy, bloodless skin in a dim room
-    half3 wax = mix(col.rgb, half3(lum * 1.02, lum * 0.97, lum * 0.93), half(faceMask * 0.6));
+    half3 wax = mix(col.rgb, half3(lum * 1.02, lum * 0.97, lum * 0.93), half(skinMask * 0.75));
     col.rgb = clamp(wax, half3(0.0), half3(1.0)) * half(bgDarken * 0.92);
   }
 

@@ -78,32 +78,43 @@ export function drawBlackTears(
     [f.lx, f.ly],
     [f.rx, f.ry],
   ];
-  for (let i = 0; i < eyes.length; i++) {
-    const [ex, ey] = eyes[i];
-    const sx = ex + f.dx * f.d * 0.16;
-    const sy = ey + f.dy * f.d * 0.16;
-    const tx = ex + f.dx * f.d * run;
-    const ty = ey + f.dy * f.d * run;
-    // Tapered streak: wide under the eye, thin where it runs out.
-    const wTop = f.d * 0.06;
-    const wEnd = f.d * 0.022;
-    drawFeatheredPolygon(
-      canvas,
-      paint,
-      [
-        { x: (sx - f.ax * wTop) / outW, y: (sy - f.ay * wTop) / outH },
-        { x: (tx - f.ax * wEnd) / outW, y: (ty - f.ay * wEnd) / outH },
-        { x: (tx + f.ax * wEnd) / outW, y: (ty + f.ay * wEnd) / outH },
-        { x: (sx + f.ax * wTop) / outW, y: (sy + f.ay * wTop) / outH },
-      ],
-      outW,
-      outH,
-      "rgba(6, 0, 3, 0.82)",
-      Math.max(1, f.d * 0.018),
-      BlendMode.Multiply,
-    );
-    paint.setColor(Skia.Color("rgba(8, 0, 3, 0.78)"));
-    canvas.drawCircle(tx, ty, Math.max(2, f.d * 0.04), paint);
+  const blur = Skia.MaskFilter.MakeBlur(
+    BlurStyle.Normal,
+    Math.max(1, f.d * 0.01),
+    true,
+  );
+  try {
+    paint.setMaskFilter(blur);
+    paint.setBlendMode(BlendMode.Multiply);
+    paint.setStyle(PaintStyle.Fill);
+    for (let i = 0; i < eyes.length; i++) {
+      const [ex, ey] = eyes[i];
+      // An organic stream: overlapping blobs that thin out and wobble as
+      // they run down the cheek, ending in a heavy drop.
+      const STEPS = 64;
+      const startOff = 0.08;
+      const wobbleSide = i === 0 ? 1 : -1;
+      for (let k = 0; k <= STEPS; k++) {
+        const t = k / STEPS;
+        const along = startOff + (run - startOff) * t;
+        const wobble =
+          Math.sin(t * Math.PI * 2.4 + i) * f.d * 0.012 * wobbleSide;
+        const cx = ex + f.dx * f.d * along + f.ax * wobble;
+        const cy = ey + f.dy * f.d * along + f.ay * wobble;
+        const r = f.d * (0.03 - 0.016 * Math.pow(t, 0.7));
+        paint.setColor(Skia.Color(`rgba(10, 0, 4, ${0.22 + 0.1 * t})`));
+        canvas.drawCircle(cx, cy, Math.max(1, r), paint);
+      }
+      const endWobble = Math.sin(Math.PI * 2.4 + i) * f.d * 0.012 * wobbleSide;
+      const dropX = ex + f.dx * f.d * (run + 0.025) + f.ax * endWobble;
+      const dropY = ey + f.dy * f.d * (run + 0.025) + f.ay * endWobble;
+      paint.setColor(Skia.Color("rgba(6, 0, 2, 0.85)"));
+      canvas.drawCircle(dropX, dropY, Math.max(1.5, f.d * 0.026), paint);
+    }
+  } finally {
+    paint.setMaskFilter(null);
+    paint.setBlendMode(BlendMode.SrcOver);
+    blur.dispose();
   }
 }
 
