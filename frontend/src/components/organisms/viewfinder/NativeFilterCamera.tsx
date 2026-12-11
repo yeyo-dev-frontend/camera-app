@@ -25,7 +25,7 @@ const FrameCamera: ComponentType<AndroidFrameCameraProps> =
 const TARGET_RESOLUTION = { width: 960, height: 720 };
 // Leave photo-preview FPS to the device's auto exposure. Vision Camera's Android
 // resolver prefers a fixed 30–30 range when explicitly requesting 30 FPS, which
-// can prevent longer exposure in dim rooms. Video retains its 30 FPS target.
+// can prevent longer exposure in dim rooms. Video does the same.
 
 export interface NativeFilterCameraProps {
   readonly cameraRef: RefObject<CameraControllerHandle | null>;

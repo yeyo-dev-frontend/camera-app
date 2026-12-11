@@ -16,6 +16,12 @@ import { createDeferredDisposal } from "./deferredDisposal";
 export interface MlKitLiveFaceSnapshot {
   readonly face: DetectedFaceLandmarks | null;
   readonly updatedAt: number;
+  /**
+   * True while a capture is being processed. The JS thread is busy then and
+   * detections can be 1–2 s apart, so the renderer keeps the last face instead
+   * of letting it expire (detections keep moving it when they arrive).
+   */
+  readonly held?: boolean;
 }
 
 export interface UseLiveMlKitFaceOutputParams {
@@ -41,7 +47,8 @@ export function useLiveMlKitFaceOutput({
   isBusy,
 }: UseLiveMlKitFaceOutputParams): UseLiveMlKitFaceOutputResult {
   const faceRuntimeSync = useMemo(
-    () => createSynchronizable({ mirrorFront: true, paused: false }),
+    () =>
+      createSynchronizable({ mirrorFront: true, paused: false, held: false }),
     [],
   );
   const mlKitFaceSync = useMemo(
@@ -51,11 +58,28 @@ export function useLiveMlKitFaceOutput({
   );
 
   useEffect(() => {
+    // Only a hidden preview pauses detection. While a capture is processed the
+    // mask keeps tracking the face; pausing then made it vanish for seconds.
     faceRuntimeSync.setBlocking({
       mirrorFront,
-      paused: !isActive || isBusy,
+      paused: !isActive,
+      held: isBusy,
     });
-  }, [faceRuntimeSync, mirrorFront, isActive, isBusy]);
+    const current = mlKitFaceSync.getBlocking();
+    if (!isActive) {
+      // The face may be gone when the preview comes back: do not resurrect it.
+      if (current.face) mlKitFaceSync.setBlocking({ face: null, updatedAt: 0 });
+      return;
+    }
+    if (!current.face) return;
+    // Restart the staleness clock when a capture ends, so the first new
+    // detection has time to arrive before the mask expires.
+    mlKitFaceSync.setBlocking({
+      face: current.face,
+      updatedAt: isBusy ? current.updatedAt : Date.now(),
+      held: isBusy,
+    });
+  }, [faceRuntimeSync, mlKitFaceSync, mirrorFront, isActive, isBusy]);
 
   const faceDetectionEnabled = faceEffect !== "off";
   const faceResource = useMemo(() => {
@@ -81,7 +105,11 @@ export function useLiveMlKitFaceOutput({
         // mask vanish: keep the last face and let the staleness window in
         // the renderer retire it if the face is really gone.
         if (!face) return;
-        mlKitFaceSync.setBlocking({ face, updatedAt: timestamp });
+        mlKitFaceSync.setBlocking({
+          face,
+          updatedAt: timestamp,
+          held: faceRuntimeSync.getBlocking().held,
+        });
       },
       onError(err) {
         if (!lifetime.isActive()) return;

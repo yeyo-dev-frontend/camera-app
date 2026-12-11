@@ -26,7 +26,10 @@ import { useFilterWorkletConfig } from "./useFilterWorkletConfig";
 import type { MlKitLiveFaceSnapshot } from "./useLiveMlKitFaceOutput";
 
 const isAndroid = Platform.OS === "android";
-const MLKIT_STALE_FACE_MS = 450;
+// ML Kit with contours delivers only ~3 detections per second on mid-range
+// phones (gaps of 300–500 ms are normal, longer while the JS thread is busy).
+// A shorter window made the mask blink off between detections.
+const MLKIT_STALE_FACE_MS = 1200;
 // Typical time between the camera frame and ML Kit's result on mid-range phones.
 const MLKIT_LATENCY_MS = 50;
 
@@ -94,7 +97,9 @@ export function useNativeFilterWorklet({
             const live = mlKitFaceSync.getBlocking();
             const now = Date.now();
             const isFresh =
-              live.face !== null && now - live.updatedAt < MLKIT_STALE_FACE_MS;
+              live.face !== null &&
+              (live.held === true ||
+                now - live.updatedAt < MLKIT_STALE_FACE_MS);
             let filtered: DetectedFaceLandmarks | null = null;
             let motion = STILL_FACE_MOTION;
             let detectedAt = 0;
