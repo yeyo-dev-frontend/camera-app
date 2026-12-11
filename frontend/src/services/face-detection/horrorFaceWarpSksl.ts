@@ -120,31 +120,62 @@ half4 main(float2 xy) {
       0.0
     );
     p += toWorld(skullLocal);
-  } else if (mode >= 5.5) {
-    // SIN ROSTRO: eyes and mouth are filled with the skin around them
-    float eyeZone = max(eyeRadius * 2.3, 1.0);
-    float2 lift = toWorld(float2(0.0, -eyeZone * 1.25));
-    float wL = exp(-dot(xy - leftEye, xy - leftEye) / (eyeZone * eyeZone) * 2.2);
-    float wR = exp(-dot(xy - rightEye, xy - rightEye) / (eyeZone * eyeZone) * 2.2);
-    float2 mLocal = toLocal(xy, mouth) / safeRadii;
-    float2 mScaled = mLocal * float2(1.7, 3.2);
-    float wM = exp(-dot(mScaled, mScaled) * 3.0);
-    float side = clamp(mLocal.x * 5.0, -1.0, 1.0);
-    float2 cheekShift = toWorld(float2(side * safeRadii.x * 0.42, -safeRadii.y * 0.05));
-    p += lift * min(1.0, wL + wR) + cheekShift * wM;
   }
 
   p = clamp(p, float2(0.5), resolution - float2(0.5));
   half4 col = image.eval(p);
   if (mode >= 5.5) {
-    // Soften the patched skin so no feature edges survive.
-    float r = max(eyeRadius * 0.35, 1.0);
-    half4 blur = col * half(0.36);
-    blur += image.eval(clamp(p + float2(r, 0.0), float2(0.5), resolution - float2(0.5))) * half(0.16);
-    blur += image.eval(clamp(p - float2(r, 0.0), float2(0.5), resolution - float2(0.5))) * half(0.16);
-    blur += image.eval(clamp(p + float2(0.0, r), float2(0.5), resolution - float2(0.5))) * half(0.16);
-    blur += image.eval(clamp(p - float2(0.0, r), float2(0.5), resolution - float2(0.5))) * half(0.16);
-    col = mix(col, blur, half(faceMask));
+    // SIN ROSTRO: the eyes, nose and mouth are replaced by smooth blank skin
+    // synthesised from the cheeks and forehead, like a mannequin.
+    float2 eyeMid = (leftEye + rightEye) * 0.5;
+    float2 featCenter = mix(eyeMid, mouth, 0.45);
+    float eyeSpan = max(length(rightEye - leftEye), 4.0);
+    float featH = max(length(mouth - eyeMid), 4.0);
+    // q: 1.0 reaches just past the outer eye corners / below the mouth.
+    float2 q = toLocal(xy, featCenter) / float2(eyeSpan * 0.95, featH * 1.05);
+    float featDist = length(q);
+    float blank = smoothstep(1.05, 0.7, featDist);
+    if (blank > 0.001) {
+      float r = max(eyeRadius * 0.9, 2.0);
+      float2 cheekL = featCenter + toWorld(float2(-eyeSpan * 0.72, featH * 0.35));
+      float2 cheekR = featCenter + toWorld(float2(eyeSpan * 0.72, featH * 0.35));
+      float2 brow = eyeMid + toWorld(float2(0.0, -featH * 0.75));
+      half3 cL = half3(0.0);
+      half3 cR = half3(0.0);
+      half3 cB = half3(0.0);
+      for (int i = 0; i < 5; i++) {
+        float a = float(i) * 1.5708;
+        float2 o = float2(cos(a), sin(a)) * r * (i == 0 ? 0.0 : 1.0);
+        cL += image.eval(clamp(cheekL + o, float2(0.5), resolution - float2(0.5))).rgb;
+        cR += image.eval(clamp(cheekR + o, float2(0.5), resolution - float2(0.5))).rgb;
+        cB += image.eval(clamp(brow + o, float2(0.5), resolution - float2(0.5))).rgb;
+      }
+      cL /= half(5.0);
+      cR /= half(5.0);
+      cB /= half(5.0);
+      half3 skin = mix(cL, cR, half(smoothstep(-0.7, 0.7, q.x)));
+      skin = mix(skin, cB, half(smoothstep(0.1, -0.7, q.y) * 0.6));
+      // Soft rounded form: darker toward the edges, faint sockets where the
+      // eyes used to be and a ghost of a nose ridge.
+      float form = 1.0 - 0.16 * featDist * featDist;
+      float2 sL = toLocal(xy, leftEye) / max(eyeRadius * 2.2, 1.0);
+      float2 sR = toLocal(xy, rightEye) / max(eyeRadius * 2.2, 1.0);
+      float socket = exp(-dot(sL, sL) * 1.6) + exp(-dot(sR, sR) * 1.6);
+      float ridge = exp(-q.x * q.x * 160.0) * smoothstep(0.45, -0.05, q.y) * smoothstep(-0.55, -0.1, q.y);
+      // Skin grown over the features: faint healed creases where the eyes
+      // and mouth were, plus fine grain so it reads as skin, not blur.
+      float2 mL = toLocal(xy, mouth);
+      float mouthCrease = exp(-pow(mL.y / max(featH * 0.035, 1.0), 2.0)) *
+        smoothstep(eyeSpan * 0.42, eyeSpan * 0.2, abs(mL.x));
+      float2 eL = toLocal(xy, leftEye);
+      float2 eR = toLocal(xy, rightEye);
+      float eyeCrease =
+        exp(-pow(eL.y / max(featH * 0.03, 1.0), 2.0)) * smoothstep(eyeRadius * 1.6, eyeRadius * 0.6, abs(eL.x)) +
+        exp(-pow(eR.y / max(featH * 0.03, 1.0), 2.0)) * smoothstep(eyeRadius * 1.6, eyeRadius * 0.6, abs(eR.x));
+      float grain = fract(sin(dot(floor(xy), float2(12.9898, 78.233))) * 43758.5453) - 0.5;
+      half3 blankSkin = skin * half(form - socket * 0.1 + ridge * 0.06 - mouthCrease * 0.16 - eyeCrease * 0.12 + grain * 0.035);
+      col.rgb = mix(col.rgb, blankSkin, half(blank));
+    }
   }
 
   half lum = dot(col.rgb, half3(0.299, 0.587, 0.114));
