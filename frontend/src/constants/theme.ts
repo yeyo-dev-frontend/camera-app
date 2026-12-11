@@ -9,6 +9,7 @@ import type {
   TimerSeconds,
 } from "../types/camera";
 import type { FilterCollectionKey } from "../types/filters";
+import type { ParanormalEntityId } from "../types/paranormalEntity";
 
 export interface HorrorAssetsMap {
   readonly shutterLens: ImageSourcePropType;
@@ -28,6 +29,16 @@ export const HORROR_ASSETS: HorrorAssetsMap = {
   facePossessed: require("../../assets/horror-face-possessed.png"),
   faceSmile: require("../../assets/horror-face-smile.png"),
   faceWraith: require("../../assets/horror-face-wraith.png"),
+};
+
+export const HORROR_ENTITY_ASSETS: Record<ParanormalEntityId, number> = {
+  watcher_shoulder: require("../../assets/entities/entity-watcher-shoulder.png"),
+  doorway_lurker: require("../../assets/entities/entity-doorway-lurker.png"),
+  passing_wraith: require("../../assets/entities/entity-passing-wraith.png"),
+  tall_shadow_man: require("../../assets/entities/entity-tall-shadow-man.png"),
+  ceiling_crawler: require("../../assets/entities/entity-ceiling-crawler.png"),
+  reaching_hands: require("../../assets/entities/entity-reaching-hands.png"),
+  bloody_handprint: require("../../assets/horror-handprint.png"),
 };
 
 export interface HorrorFontAssetsMap {

@@ -26,17 +26,17 @@ function IntensityStepperImpl({
   }, [intensity, onChangeIntensity]);
 
   return (
-    <Box className="flex-row items-center">
+    <Box className="flex-row items-center bg-[#080204]/80 border border-white/15 rounded-[3px] px-1 mt-0.5">
       <Btn
         accessibilityLabel="Reducir intensidad"
         accessibilityState={{ disabled: decDisabled }}
         disabled={decDisabled}
         onPress={handleDecrease}
-        className={`min-w-[44px] min-h-[44px] items-center justify-center ${decDisabled ? "opacity-35" : "opacity-100"}`}
+        className={`min-w-[40px] min-h-[34px] items-center justify-center ${decDisabled ? "opacity-35" : "opacity-100"}`}
       >
         <Paragraph
           style={TEXT_GLOW_SHADOW}
-          className="text-[#f5e9e3] text-[22px] tracking-[1.4px]"
+          className="text-[#f5e9e3] text-[20px] tracking-[1.2px]"
         >
           −
         </Paragraph>
@@ -44,7 +44,7 @@ function IntensityStepperImpl({
       <Paragraph
         accessibilityLiveRegion="polite"
         style={TEXT_GLOW_SHADOW}
-        className="text-[#f5e9e3] text-[9px] tracking-[1.4px]"
+        className="text-[#f5e9e3] text-[9px] font-bold tracking-[1.4px] px-1"
       >
         INTENSIDAD {Math.round(intensity * 100)}%
       </Paragraph>
@@ -53,11 +53,11 @@ function IntensityStepperImpl({
         accessibilityState={{ disabled: incDisabled }}
         disabled={incDisabled}
         onPress={handleIncrease}
-        className={`min-w-[44px] min-h-[44px] items-center justify-center ${incDisabled ? "opacity-35" : "opacity-100"}`}
+        className={`min-w-[40px] min-h-[34px] items-center justify-center ${incDisabled ? "opacity-35" : "opacity-100"}`}
       >
         <Paragraph
           style={TEXT_GLOW_SHADOW}
-          className="text-[#f5e9e3] text-[22px] tracking-[1.4px]"
+          className="text-[#f5e9e3] text-[20px] tracking-[1.2px]"
         >
           +
         </Paragraph>

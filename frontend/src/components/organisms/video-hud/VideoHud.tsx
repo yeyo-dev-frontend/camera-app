@@ -42,11 +42,11 @@ function VideoHudImpl({
       />
       <Box
         pointerEvents="none"
-        className="absolute bottom-[70px] left-[18px] right-[18px] items-center"
+        className="absolute bottom-[72px] left-[20px] right-[20px] items-center"
       >
         <Paragraph
           style={MONO_FONT_STYLE}
-          className="text-[10px] text-[#d4d4d8] bg-black/60 px-2 py-1 rounded-[3px]"
+          className="text-[10px] text-[#d4d4d8] bg-black/65 px-2.5 py-1 rounded-[3px]"
         >
           {effect === "night"
             ? "VISIÓN NOCTURNA EN EL VIDEO GUARDADO"
@@ -55,7 +55,7 @@ function VideoHudImpl({
       </Box>
       <Box
         style={MONO_FONT_STYLE}
-        className="absolute bottom-[18px] left-[18px] right-[18px] flex-row justify-between items-center gap-[6px]"
+        className="absolute bottom-[20px] left-[20px] right-[20px] flex-row justify-between items-center gap-[6px]"
       >
         {EFFECT_OPTIONS.map(([value, label]) => (
           <VideoHudButton

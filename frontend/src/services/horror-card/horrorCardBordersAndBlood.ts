@@ -64,20 +64,42 @@ function drawClawScratches(canvas: SkCanvas, paint: SkPaint): void {
   paint.setAntiAlias(true);
   paint.setStyle(PaintStyle.Stroke);
   paint.setStrokeCap(StrokeCap.Round);
-  const scratches: readonly [number, number, number, number, number][] = [
-    [18, 410, 56, 468, 2.2],
-    [14, 434, 48, 488, 1.5],
-    [1024, 620, 1066, 686, 2.2],
-    [1032, 646, 1068, 704, 1.5],
-    [22, 1190, 58, 1244, 1.8],
-    [1022, 1270, 1062, 1326, 1.8],
+
+  // 4-slash beast claw gouge clusters raking across the cursed frame margins
+  const gougeClusters: readonly [number, number, number, number][] = [
+    [10, 382, 68, 464],
+    [1012, 594, 1070, 682],
+    [12, 1152, 72, 1238],
+    [1008, 1252, 1068, 1334],
   ];
-  for (let i = 0; i < scratches.length; i += 1) {
-    const [x1, y1, x2, y2, w] = scratches[i];
-    paint.setStrokeWidth(w);
-    paint.setColor(Skia.Color("rgba(180, 16, 26, 0.34)"));
-    canvas.drawLine(x1, y1, x2, y2, paint);
-  }
+
+  gougeClusters.forEach(([bx1, by1, bx2, by2]) => {
+    [0, 1, 2, 3].forEach((clawIdx) => {
+      const offsetY = clawIdx * 15;
+      const offsetX = (clawIdx - 1.5) * 3;
+      const w = clawIdx === 1 || clawIdx === 2 ? 3.2 : 2.1;
+
+      paint.setStrokeWidth(w + 2.2);
+      paint.setColor(Skia.Color("rgba(18, 0, 3, 0.72)"));
+      canvas.drawLine(
+        bx1 + offsetX,
+        by1 + offsetY,
+        bx2 + offsetX,
+        by2 + offsetY,
+        paint,
+      );
+
+      paint.setStrokeWidth(w);
+      paint.setColor(Skia.Color("rgba(210, 18, 30, 0.58)"));
+      canvas.drawLine(
+        bx1 + offsetX,
+        by1 + offsetY,
+        bx2 + offsetX,
+        by2 + offsetY,
+        paint,
+      );
+    });
+  });
 }
 
 export function drawHorrorCardBordersAndBlood(

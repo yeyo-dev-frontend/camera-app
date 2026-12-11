@@ -83,7 +83,7 @@ function OpticsControlBarImpl({
   return (
     <Box
       pointerEvents="box-none"
-      className="absolute top-[18px] right-[18px] items-end z-20"
+      className="absolute top-[20px] right-[20px] items-end z-20"
     >
       <Box className="flex-row items-center gap-1.5">
         {hasCustomOptics && (

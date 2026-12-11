@@ -15,12 +15,19 @@ import type {
   FaceEffectMode,
   FaceHorrorTextures,
 } from "../../types/faceDetection";
+import type {
+  CapturedEntityMetadata,
+  ParanormalEntityPlacement,
+} from "../../types/paranormalEntity";
 import { resolveFilter } from "../../utils/filterSettings";
 import { drawFaceHorrorEffect } from "../face-detection/faceHorrorRenderer";
 import { drawHorrorWarpedBaseImage } from "../face-detection/faceHorrorShader";
-import { drawParanormalOverlay, drawPhotoFilter } from "../filterRenderer";
+import { drawPhotoFilter } from "../filterRenderer";
+import { drawParanormalEntity } from "../paranormal-entities/drawParanormalEntity";
+import { getParanormalEntitySkImage } from "../paranormal-entities/entityAssetLoader";
+import { pickParanormalEntityPlacement } from "../paranormal-entities/entityPlacementEngine";
+import { analyzeSceneLuminance } from "../paranormal-entities/sceneLuminanceAnalyzer";
 import {
-  getGhostHandprintSkImage,
   getHorrorFaceTextureSkImage,
   readSkDataFromUri,
 } from "./skiaDataLoader";
@@ -39,11 +46,29 @@ export interface ApplyDarkFilterOptions {
   readonly showParanormalOverlay?: boolean;
   readonly flipHorizontal?: boolean;
   readonly photoQuality?: PhotoQuality;
+  readonly entitySeed?: number;
 }
 
 export interface ProcessedPhotoResult {
   readonly uri: string;
   readonly faceEffectApplied: boolean;
+  readonly entityMetadata?: CapturedEntityMetadata | null;
+}
+
+function deriveCaptureSeed(
+  photoUri: string,
+  width: number,
+  height: number,
+  brightness: number,
+): number {
+  const uriHash = Array.from(photoUri).reduce(
+    (acc, ch) => Math.imul(acc ^ ch.charCodeAt(0), 16777619) >>> 0,
+    2166136261,
+  );
+  const timeSalt = Date.now() & 0xfffffff;
+  const geomSalt =
+    (width * 31 + height * 17 + Math.round(brightness * 997)) >>> 0;
+  return (uriHash ^ timeSalt ^ geomSalt) >>> 0;
 }
 
 export async function applyDarkFilterToPhoto({
@@ -55,10 +80,17 @@ export async function applyDarkFilterToPhoto({
   showParanormalOverlay = true,
   flipHorizontal = false,
   photoQuality = "high",
+  entitySeed,
 }: ApplyDarkFilterOptions): Promise<ProcessedPhotoResult> {
   if (!photoUri) throw new Error("No se recibió una foto para procesar.");
-  if (filterId === "original" && !flipHorizontal && faceEffect === "off") {
-    return { uri: photoUri, faceEffectApplied: false };
+  const shouldPlaceEntity = Boolean(showParanormalOverlay);
+  if (
+    filterId === "original" &&
+    !flipHorizontal &&
+    faceEffect === "off" &&
+    !shouldPlaceEntity
+  ) {
+    return { uri: photoUri, faceEffectApplied: false, entityMetadata: null };
   }
 
   let skData: SkData | undefined;
@@ -71,10 +103,8 @@ export async function applyDarkFilterToPhoto({
     const qualityCfg =
       PHOTO_QUALITY_CONFIG[photoQuality] || PHOTO_QUALITY_CONFIG.high;
     const filter = resolveFilter(getFilterById(filterId), intensity);
-    const shouldOverlay = showParanormalOverlay && filterId !== "original";
-    const [loadedData, handImg, faceTexture] = await Promise.all([
+    const [loadedData, faceTexture] = await Promise.all([
       readSkDataFromUri(photoUri),
-      shouldOverlay ? getGhostHandprintSkImage() : Promise.resolve(null),
       faceEffect !== "off"
         ? getHorrorFaceTextureSkImage(faceEffect)
         : Promise.resolve(null),
@@ -94,20 +124,47 @@ export async function applyDarkFilterToPhoto({
       ? { width: srcW, height: srcH, rotation: 0, mirrored: true }
       : null;
 
-    const detectedFace =
-      faceEffect !== "off"
-        ? ((await detectFaceViaUprightProxy(
-            skImage,
-            srcW,
-            srcH,
-            flipHorizontal,
-          )) ?? fallbackFace)
-        : null;
-    if (!detectedFace && filterId === "original" && !flipHorizontal) {
-      return { uri: photoUri, faceEffectApplied: false };
+    const needsFace = faceEffect !== "off" || shouldPlaceEntity;
+    const detectedFace = needsFace
+      ? ((await detectFaceViaUprightProxy(
+          skImage,
+          srcW,
+          srcH,
+          flipHorizontal,
+        )) ?? fallbackFace)
+      : null;
+
+    let entityPlacement: ParanormalEntityPlacement | null = null;
+    let entityImage: SkImage | null = null;
+    if (shouldPlaceEntity) {
+      const luminance = analyzeSceneLuminance(skImage, flipHorizontal);
+      const seed =
+        entitySeed ??
+        deriveCaptureSeed(photoUri, srcW, srcH, luminance.overallBrightness);
+      entityPlacement = pickParanormalEntityPlacement({
+        width: outW,
+        height: outH,
+        face: detectedFace,
+        luminance,
+        seed,
+        filterId: filter.id,
+      });
+      entityImage = await getParanormalEntitySkImage(entityPlacement.entityId);
     }
-    // Face detection only needs its compact proxy. Allocate the full output
-    // surface afterwards to reduce peak native memory on modest devices.
+
+    const hasFaceEffect = detectedFace !== null && faceEffect !== "off";
+    const hasEntity = entityPlacement !== null && entityImage !== null;
+    if (
+      !hasFaceEffect &&
+      !hasEntity &&
+      filterId === "original" &&
+      !flipHorizontal
+    ) {
+      return { uri: photoUri, faceEffectApplied: false, entityMetadata: null };
+    }
+
+    // Face detection & 16x16 luminance scan only use tiny proxies. Allocate the
+    // full output surface afterwards to keep peak native memory low.
     surface = createBestEffortSurface(outW, outH);
     const canvas = surface.getCanvas();
     srcRect = Skia.XYWHRect(0, 0, srcW, srcH);
@@ -118,7 +175,10 @@ export async function applyDarkFilterToPhoto({
         : null;
     const activeSkImage = skImage;
     const activeDstRect = dstRect;
+    const activePlacement = entityPlacement;
+    const activeEntityImg = entityImage;
 
+    let entityApplied = false;
     drawPhotoFilter({
       canvas,
       skImage: activeSkImage,
@@ -128,42 +188,60 @@ export async function applyDarkFilterToPhoto({
       outH,
       filter,
       source: sourceGeo,
-      renderBaseImage:
-        detectedFace && faceEffect !== "off"
-          ? (paint: SkPaint) =>
-              drawHorrorWarpedBaseImage(
-                canvas,
-                paint,
-                activeDstRect,
-                activeSkImage,
-                srcW,
-                srcH,
-                outW,
-                outH,
-                sourceGeo,
-                detectedFace,
-                faceEffect,
-                0.35,
-              )
-          : undefined,
+      renderBaseImage: hasFaceEffect
+        ? (paint: SkPaint) =>
+            drawHorrorWarpedBaseImage(
+              canvas,
+              paint,
+              activeDstRect,
+              activeSkImage,
+              srcW,
+              srcH,
+              outW,
+              outH,
+              sourceGeo,
+              detectedFace,
+              faceEffect,
+              0.35,
+            )
+        : undefined,
       onAfterBaseImage:
-        detectedFace && faceEffect !== "off"
+        hasFaceEffect || hasEntity
           ? () => {
-              drawFaceHorrorEffect(
-                canvas,
-                detectedFace,
-                faceEffect,
-                outW,
-                outH,
-                { phase: 0.35, textures: faceTextures },
-              );
+              if (hasFaceEffect) {
+                drawFaceHorrorEffect(
+                  canvas,
+                  detectedFace,
+                  faceEffect,
+                  outW,
+                  outH,
+                  { phase: 0.35, textures: faceTextures },
+                );
+              }
+              if (activePlacement && activeEntityImg) {
+                try {
+                  drawParanormalEntity(
+                    canvas,
+                    activeEntityImg,
+                    activePlacement,
+                  );
+                  entityApplied = true;
+                } catch (entityError) {
+                  console.warn("Paranormal entity draw:", entityError);
+                }
+              }
             }
           : undefined,
     });
 
-    if (shouldOverlay && handImg) {
-      drawParanormalOverlay(canvas, handImg, outW, outH);
-    }
+    const entityMetadata: CapturedEntityMetadata | null =
+      entityApplied && activePlacement
+        ? {
+            entityId: activePlacement.entityId,
+            shotFraming: activePlacement.shotFraming,
+            side: activePlacement.side,
+          }
+        : null;
 
     return {
       uri: await encodeSurfaceToTempJpeg(
@@ -171,7 +249,8 @@ export async function applyDarkFilterToPhoto({
         filter.id,
         qualityCfg.jpegQuality,
       ),
-      faceEffectApplied: detectedFace !== null && faceEffect !== "off",
+      faceEffectApplied: hasFaceEffect,
+      entityMetadata,
     };
   } finally {
     [dstRect, srcRect, surface, skImage, skData].forEach((r) =>

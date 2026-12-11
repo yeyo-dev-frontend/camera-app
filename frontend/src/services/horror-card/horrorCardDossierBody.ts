@@ -17,72 +17,10 @@ import {
   CARD_CONTENT_WIDTH,
   CARD_CONTENT_X,
   HORROR_CARD_WIDTH,
-  resolveCardThreatPalette,
 } from "./horrorCardTypes.ts";
 
 export { drawHorrorCardHeader, type DossierFonts } from "./horrorCardHeader.ts";
-
-export function drawHorrorTelemetryStrip(
-  canvas: SkCanvas,
-  paint: SkPaint,
-  report: ParanormalReport,
-  fonts: DossierFonts,
-): void {
-  const y = 984;
-  const h = 116;
-  const rect = Skia.XYWHRect(CARD_CONTENT_X, y, CARD_CONTENT_WIDTH, h);
-  const rrect = Skia.RRectXY(rect, 6, 6);
-
-  try {
-    paint.reset();
-    paint.setAntiAlias(true);
-    paint.setColor(Skia.Color("rgba(11, 4, 6, 0.90)"));
-    canvas.drawRRect(rrect, paint);
-
-    paint.setStyle(PaintStyle.Stroke);
-    paint.setStrokeWidth(1.6);
-    paint.setColor(Skia.Color("rgba(220, 28, 28, 0.45)"));
-    canvas.drawRRect(rrect, paint);
-
-    const cells: readonly {
-      readonly label: string;
-      readonly value: string;
-      readonly color: string;
-    }[] = [
-      { label: "CAMPO EMF", value: report.emfReading, color: "#ff4d5a" },
-      { label: "FRECUENCIA", value: report.frequencyHz, color: "#f4f4f5" },
-      { label: "Δ TEMP", value: report.temperatureDrop, color: "#fda4af" },
-    ];
-
-    const colW = CARD_CONTENT_WIDTH / 3;
-    for (let i = 0; i < cells.length; i += 1) {
-      const cell = cells[i];
-      const cx = CARD_CONTENT_X + i * colW;
-      if (i > 0) {
-        paint.reset();
-        paint.setColor(Skia.Color("rgba(220, 28, 28, 0.28)"));
-        paint.setStrokeWidth(1.2);
-        canvas.drawLine(cx, y + 20, cx, y + h - 20, paint);
-      }
-
-      paint.reset();
-      paint.setAntiAlias(true);
-      paint.setColor(Skia.Color("#8e8e98"));
-      canvas.drawText(cell.label, cx + 28, y + 42, paint, fonts.metricLabel);
-
-      paint.setColor(Skia.Color(cell.color));
-      canvas.drawText(
-        truncateToWidth(fonts.metricValue, cell.value, colW - 44),
-        cx + 28,
-        y + 88,
-        paint,
-        fonts.metricValue,
-      );
-    }
-  } finally {
-    rect.dispose();
-  }
-}
+export { drawHorrorTelemetryStrip } from "./horrorCardTelemetry.ts";
 
 export function drawHorrorDossierVerdictAndFooter(
   canvas: SkCanvas,
@@ -103,12 +41,12 @@ export function drawHorrorDossierVerdictAndFooter(
   try {
     paint.reset();
     paint.setAntiAlias(true);
-    paint.setColor(Skia.Color("rgba(9, 3, 5, 0.84)"));
+    paint.setColor(Skia.Color("rgba(8, 2, 4, 0.80)"));
     canvas.drawRRect(panelRRect, paint);
 
     paint.setStyle(PaintStyle.Stroke);
-    paint.setStrokeWidth(1.4);
-    paint.setColor(Skia.Color("rgba(220, 28, 28, 0.34)"));
+    paint.setStrokeWidth(1.6);
+    paint.setColor(Skia.Color("rgba(220, 28, 28, 0.44)"));
     canvas.drawRRect(panelRRect, paint);
 
     const innerX = CARD_CONTENT_X + 30;
@@ -118,7 +56,7 @@ export function drawHorrorDossierVerdictAndFooter(
     paint.setAntiAlias(true);
     paint.setColor(Skia.Color("#ef4444"));
     canvas.drawText(
-      "ANOMALÍA DETECTADA",
+      "DICTAMEN FORENSE · ENTIDAD DETECTADA",
       innerX,
       panelY + 42,
       paint,
@@ -147,7 +85,7 @@ export function drawHorrorDossierVerdictAndFooter(
     paint.setAntiAlias(true);
     paint.setColor(Skia.Color("#d4d4d8"));
     const verdictStartY = dividerY + 38;
-    const remainingHeight = panelY + panelH - verdictStartY - 46;
+    const remainingHeight = panelY + panelH - verdictStartY - 56;
     const maxVerdictLines = Math.max(
       2,
       Math.min(4, Math.floor(remainingHeight / 34) + 1),
@@ -164,15 +102,26 @@ export function drawHorrorDossierVerdictAndFooter(
       maxVerdictLines,
     );
 
+    const whisperText =
+      report.whisper?.trim() || "«No la borres. Ya sabe dónde estás.»";
+    const whisperBar = Skia.XYWHRect(innerX, panelY + panelH - 42, 4, 24);
+    try {
+      paint.reset();
+      paint.setAntiAlias(true);
+      paint.setColor(Skia.Color("#dc1c1c"));
+      canvas.drawRect(whisperBar, paint);
+    } finally {
+      whisperBar.dispose();
+    }
     paint.reset();
     paint.setAntiAlias(true);
-    paint.setColor(Skia.Color("rgba(239, 68, 68, 0.55)"));
+    paint.setColor(Skia.Color("#f87171"));
     canvas.drawText(
-      `NIVEL ${resolveCardThreatPalette(report.threatLevel).level} · EVIDENCIA ESPECTRAL VERIFICADA`,
-      innerX,
+      truncateToWidth(fonts.subtitle, whisperText, innerW - 16),
+      innerX + 14,
       panelY + panelH - 22,
       paint,
-      fonts.footer,
+      fonts.subtitle,
     );
 
     const ruleY = 1468;
@@ -234,7 +183,7 @@ export function drawHorrorDossierVerdictAndFooter(
       fonts.footer,
     );
 
-    const brand = "DARK CAMERA · ARCHIVO PARANORMAL";
+    const brand = "ARCHIVO FORENSE · NO ELIMINAR";
     const brandW = measureTextWidth(fonts.footer, brand);
     paint.setColor(Skia.Color("#a1a1aa"));
     canvas.drawText(

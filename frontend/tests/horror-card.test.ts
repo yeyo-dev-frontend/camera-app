@@ -30,9 +30,56 @@ const { exports: textUtils } = loadSkiaModule<{
     maxLines: number,
   ) => string[];
   truncateToWidth: (font: unknown, text: string, maxWidth: number) => string;
+  formatDiagnosticSensorTag: (
+    threatLevel?: string,
+    checksum?: string,
+  ) => string;
+  formatHorrorFilterTag: (
+    filterName: string,
+    intensityPct: number,
+    filterId?: string,
+  ) => string;
 }>(
   new URL(
     "../src/services/horror-card/horrorCardTextUtils.ts",
+    import.meta.url,
+  ),
+);
+
+const { exports: photoFrameMod } = loadSkiaModule<{
+  computeContainDestRect: (
+    imgW: number,
+    imgH: number,
+    frame?: { x: number; y: number; width: number; height: number },
+  ) => { x: number; y: number; width: number; height: number };
+}>(
+  new URL(
+    "../src/services/horror-card/horrorCardPhotoFrame.ts",
+    import.meta.url,
+  ),
+);
+
+const { exports: entityDrawMod } = loadSkiaModule<{
+  drawParanormalEntity: (
+    canvas: SkCanvas,
+    entityImage: SkImage,
+    placement: {
+      entityId: "ceiling_crawler";
+      shotFraming: "scene";
+      side: "top";
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+      flipX: boolean;
+      rotationDeg: number;
+      opacity: number;
+      blurSigma: number;
+    },
+  ) => void;
+}>(
+  new URL(
+    "../src/services/paranormal-entities/drawParanormalEntity.ts",
     import.meta.url,
   ),
 );
@@ -91,10 +138,11 @@ const sampleReport: ParanormalReport = {
   emfReading: "10.8 mG",
   frequencyHz: "22.4 Hz",
   temperatureDrop: "-7.6 °C",
-  anomalyType: "Presencia espectral de clase IV tras el umbral",
+  anomalyType: "Silueta inclinada detrás de tu hombro izquierdo",
   verdict:
-    "Se detectó una distorsión electromagnética persistente acompañada de descenso térmico abrupto y eco de baja frecuencia en el cuadro capturado.",
-  phaseLabel: "HORA BRUJA · 00:00–04:59",
+    "No usaste ningún filtro… alguien inclinó la cabeza detrás de tu hombro izquierdo en el instante exacto del disparo, demasiado cerca para que no lo sintieras.",
+  whisper: "«No mires detrás de ti… ya salió de la foto.»",
+  phaseLabel: "03:00 · HORA MALDITA",
   checksum: "9F2A84C1D0E7",
 };
 
@@ -111,6 +159,24 @@ test("horrorCardTextUtils wraps long Spanish verdicts without overflowing maxLin
 
     const single = textUtils.truncateToWidth(font, sampleReport.caseId, 90);
     assert.ok(single.endsWith("…"));
+
+    assert.equal(
+      textUtils.formatDiagnosticSensorTag("CRÍTICO", "9F2A84C1D0E7"),
+      "ANOMALÍA ÓPTICA · CLASE IV · #9F2A",
+    );
+    assert.equal(
+      textUtils.formatHorrorFilterTag("NOIR 100%", 100, "noir"),
+      "ANOMALÍA ÓPTICA · CLASE IV",
+    );
+    assert.equal(
+      textUtils.formatHorrorFilterTag("ORIGINAL", 0, "original"),
+      "REGISTRO ÓPTICO · LENTE LIMPIO",
+    );
+    assert.ok(
+      !textUtils
+        .formatHorrorFilterTag("NOIR · POSEÍDO", 95, "noir")
+        .includes("FILTRO"),
+    );
   } finally {
     font.dispose();
     tf.dispose();
@@ -146,7 +212,7 @@ test("drawHorrorEvidenceCard renders full 1080x1560 dark blood-bordered card wit
     cardRenderer.drawHorrorEvidenceCard(
       surface.getCanvas(),
       photo,
-      { report: sampleReport, filterLabel: "FILTRO · ABISMO · POSEÍDO (95%)" },
+      { report: sampleReport },
       assets,
       typefaces,
     );
@@ -201,5 +267,109 @@ test("drawHorrorEvidenceCard renders full 1080x1560 dark blood-bordered card wit
     typefaces.monoMedium?.dispose();
     typefaces.sansRegular?.dispose();
     typefaces.sansBold?.dispose();
+  }
+});
+
+test("Horror Card preserves 100% of top ceiling_crawler silhouette on 3:4 portrait photos without cropping", () => {
+  // Verify contain fit across portrait, square, and panoramic ratios
+  for (const [w, h] of [
+    [1080, 1920],
+    [1536, 2048],
+    [1080, 1080],
+    [1920, 1080],
+  ] as const) {
+    const rect = photoFrameMod.computeContainDestRect(w, h);
+    assert.ok(rect.x >= cardTypes.PHOTO_FRAME_RECT.x);
+    assert.ok(rect.y >= cardTypes.PHOTO_FRAME_RECT.y);
+    assert.ok(
+      rect.x + rect.width <=
+        cardTypes.PHOTO_FRAME_RECT.x + cardTypes.PHOTO_FRAME_RECT.width,
+    );
+    assert.ok(
+      rect.y + rect.height <=
+        cardTypes.PHOTO_FRAME_RECT.y + cardTypes.PHOTO_FRAME_RECT.height,
+    );
+    assert.ok(Math.abs(rect.width / rect.height - w / h) < 0.01);
+  }
+
+  // Build two 3:4 portrait photos: one clean bright wall, one with ceiling_crawler at y=0
+  const crawlerAsset = loadAssetSkImage(
+    new URL("../assets/entities/entity-ceiling-crawler.png", import.meta.url),
+  );
+  const makePortrait = (withCrawler: boolean): SkImage => {
+    const s = Skia.Surface.Make(720, 960);
+    assert.ok(s);
+    const c = s.getCanvas();
+    const p = Skia.Paint();
+    p.setColor(Skia.Color("#dcdce0"));
+    c.drawRect(Skia.XYWHRect(0, 0, 720, 960), p);
+    if (withCrawler) {
+      entityDrawMod.drawParanormalEntity(c, crawlerAsset, {
+        entityId: "ceiling_crawler",
+        shotFraming: "scene",
+        side: "top",
+        x: 340,
+        y: 0,
+        width: 320,
+        height: 320,
+        flipX: false,
+        rotationDeg: 0,
+        opacity: 0.72,
+        blurSigma: 1.9,
+      });
+    }
+    const snap = s.makeImageSnapshot();
+    p.dispose();
+    s.dispose();
+    return snap;
+  };
+
+  const renderCardPixels = (img: SkImage): Uint8Array => {
+    const cardSurf = Skia.Surface.Make(
+      cardTypes.HORROR_CARD_WIDTH,
+      cardTypes.HORROR_CARD_HEIGHT,
+    );
+    assert.ok(cardSurf);
+    cardRenderer.drawHorrorEvidenceCard(cardSurf.getCanvas(), img, {
+      report: {
+        ...sampleReport,
+        filterId: "noir",
+        filterName: "NOIR 100%",
+        intensity: 100,
+      },
+    });
+    const snap = cardSurf.makeImageSnapshot();
+    const px = snap.readPixels() as Uint8Array;
+    snap.dispose();
+    cardSurf.dispose();
+    return px;
+  };
+
+  const cleanPhoto = makePortrait(false);
+  const crawlerPhoto = makePortrait(true);
+  try {
+    const cleanPx = renderCardPixels(cleanPhoto);
+    const crawlerPx = renderCardPixels(crawlerPhoto);
+    const contain = photoFrameMod.computeContainDestRect(720, 960);
+
+    // Inspect top 28% of the rendered contain area inside the card where ceiling_crawler hangs
+    let darkenedTopCardPixels = 0;
+    const scanTopEnd = contain.y + Math.round(contain.height * 0.28);
+    for (let y = contain.y + 4; y < scanTopEnd; y += 3) {
+      for (let x = contain.x + 10; x < contain.x + contain.width - 10; x += 3) {
+        const off = (y * cardTypes.HORROR_CARD_WIDTH + x) * 4;
+        if (cleanPx[off] - crawlerPx[off] > 45) {
+          darkenedTopCardPixels += 1;
+        }
+      }
+    }
+    assert.ok(
+      darkenedTopCardPixels > 450,
+      `Expected ceiling_crawler clearly visible at top of card, got only ${darkenedTopCardPixels} darkened pixels`,
+    );
+  } finally {
+    cleanPhoto.dispose();
+    crawlerPhoto.dispose();
+    crawlerAsset.dispose();
   }
 });

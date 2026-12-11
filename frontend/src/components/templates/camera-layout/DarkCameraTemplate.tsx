@@ -128,6 +128,10 @@ function DarkCameraTemplateImpl({
         filterName={state.lastPhoto?.filterName}
         intensity={state.lastPhoto?.intensity}
         showParanormalOverlay={state.lastPhoto?.showParanormalOverlay}
+        entityId={state.lastPhoto?.entity?.entityId}
+        entitySide={state.lastPhoto?.entity?.side}
+        shotFraming={state.lastPhoto?.entity?.shotFraming}
+        faceEffect={state.lastPhoto?.faceEffect}
         visible={state.previewModalVisible}
         onClose={actions.closePhotoPreview}
       />

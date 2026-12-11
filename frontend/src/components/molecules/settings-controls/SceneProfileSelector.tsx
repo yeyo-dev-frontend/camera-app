@@ -18,8 +18,8 @@ function SceneProfileSelectorImpl({
   const activeProfile = profiles.find((p) => p.id === activeProfileId);
 
   return (
-    <Box className="mb-4">
-      <Paragraph className="text-[#9e9ea8] text-[11px] font-bold tracking-[1.4px] mb-2">
+    <Box className="mb-3">
+      <Paragraph className="text-[#9e9ea8] text-[11px] font-bold tracking-[1.4px] mb-1.5">
         MODO DE ESCENA
       </Paragraph>
       <Box className="flex-row flex-wrap gap-1.5">

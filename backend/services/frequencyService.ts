@@ -19,7 +19,7 @@ export class FrequencyService {
     if (hour >= 0 && hour < 4) {
       return {
         code: "WITCHING_HOUR",
-        label: "HORA BRUJA · ACTIVIDAD MÁXIMA",
+        label: "03:00 · HORA MALDITA",
         baseEmfFloor: 4.8,
         intensityMultiplier: 1.15,
       };
@@ -27,7 +27,7 @@ export class FrequencyService {
     if (hour >= 20 || hour < 6) {
       return {
         code: "NOCTURNAL_THRESHOLD",
-        label: "UMBRAL NOCTURNO · SEÑAL ALTA",
+        label: "ACECHO NOCTURNO · SEÑAL ALTA",
         baseEmfFloor: 3.4,
         intensityMultiplier: 1.08,
       };
@@ -35,14 +35,14 @@ export class FrequencyService {
     if (hour >= 17 && hour < 20) {
       return {
         code: "TWILIGHT_DRIFT",
-        label: "CREPÚSCULO · INTERFERENCIA MEDIA",
+        label: "PENUMBRA · SUSURROS ACTIVOS",
         baseEmfFloor: 2.5,
         intensityMultiplier: 1.0,
       };
     }
     return {
       code: "DIURNAL_ECHO",
-      label: "VIGILIA DIURNA · ECO RESIDUAL",
+      label: "SOMBRA A PLENA LUZ · ECO OCULTO",
       baseEmfFloor: 1.6,
       intensityMultiplier: 0.95,
     };

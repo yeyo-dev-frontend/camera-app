@@ -8,85 +8,14 @@ import {
   type SkPaint,
 } from "@shopify/react-native-skia";
 
-import { CARD_MARGIN, PHOTO_FRAME_RECT } from "./horrorCardTypes.ts";
-
-export interface BloodDripSpec {
-  readonly x: number;
-  readonly y: number;
-  readonly length: number;
-  readonly width: number;
-}
-
-export interface BloodSplatterSpec {
-  readonly x: number;
-  readonly y: number;
-  readonly r: number;
-  readonly alpha: number;
-}
-
-const TOP_BORDER_BLOOD_DRIPS: readonly BloodDripSpec[] = [
-  { x: 52, y: CARD_MARGIN, length: 98, width: 14 },
-  { x: 70, y: CARD_MARGIN, length: 42, width: 9 },
-  { x: 108, y: CARD_MARGIN, length: 30, width: 8 },
-  { x: 468, y: CARD_MARGIN, length: 46, width: 10 },
-  { x: 488, y: CARD_MARGIN, length: 26, width: 7 },
-  { x: 604, y: CARD_MARGIN, length: 34, width: 8 },
-  { x: 1018, y: CARD_MARGIN, length: 122, width: 15 },
-  { x: 1034, y: CARD_MARGIN, length: 68, width: 10 },
-];
-
-const PHOTO_FRAME_BLOOD_DRIPS: readonly BloodDripSpec[] = [
-  { x: PHOTO_FRAME_RECT.x + 26, y: PHOTO_FRAME_RECT.y, length: 112, width: 13 },
-  { x: PHOTO_FRAME_RECT.x + 46, y: PHOTO_FRAME_RECT.y, length: 62, width: 9 },
-  { x: PHOTO_FRAME_RECT.x + 68, y: PHOTO_FRAME_RECT.y, length: 34, width: 7 },
-  {
-    x: PHOTO_FRAME_RECT.x + PHOTO_FRAME_RECT.width - 54,
-    y: PHOTO_FRAME_RECT.y,
-    length: 44,
-    width: 8,
-  },
-  {
-    x: PHOTO_FRAME_RECT.x + PHOTO_FRAME_RECT.width - 28,
-    y: PHOTO_FRAME_RECT.y,
-    length: 124,
-    width: 14,
-  },
-  {
-    x: PHOTO_FRAME_RECT.x + PHOTO_FRAME_RECT.width - 12,
-    y: PHOTO_FRAME_RECT.y,
-    length: 66,
-    width: 9,
-  },
-  {
-    x: PHOTO_FRAME_RECT.x + 114,
-    y: PHOTO_FRAME_RECT.y + PHOTO_FRAME_RECT.height,
-    length: 26,
-    width: 7,
-  },
-  {
-    x: PHOTO_FRAME_RECT.x + PHOTO_FRAME_RECT.width - 88,
-    y: PHOTO_FRAME_RECT.y + PHOTO_FRAME_RECT.height,
-    length: 34,
-    width: 8,
-  },
-];
-
-const BLOOD_SPLATTERS: readonly BloodSplatterSpec[] = [
-  { x: 48, y: 142, r: 5.5, alpha: 0.78 },
-  { x: 64, y: 162, r: 3.2, alpha: 0.65 },
-  { x: 38, y: 176, r: 2.5, alpha: 0.55 },
-  { x: 1018, y: 166, r: 6.2, alpha: 0.8 },
-  { x: 1034, y: 186, r: 3.4, alpha: 0.65 },
-  { x: 996, y: 194, r: 2.6, alpha: 0.58 },
-  { x: 64, y: 974, r: 6.8, alpha: 0.72 },
-  { x: 52, y: 992, r: 3.5, alpha: 0.62 },
-  { x: 1022, y: 968, r: 7.4, alpha: 0.74 },
-  { x: 1036, y: 994, r: 3.8, alpha: 0.58 },
-  { x: 56, y: 1492, r: 5.2, alpha: 0.68 },
-  { x: 74, y: 1510, r: 2.8, alpha: 0.55 },
-  { x: 1018, y: 1484, r: 6.4, alpha: 0.72 },
-  { x: 1002, y: 1508, r: 3.1, alpha: 0.55 },
-];
+import {
+  BLOOD_POOL_STRIPS,
+  BLOOD_SPLATTERS,
+  PHOTO_FRAME_BLOOD_DRIPS,
+  TOP_BORDER_BLOOD_DRIPS,
+  type BloodDripSpec,
+  type BloodPoolStripSpec,
+} from "./horrorCardBloodSpecs.ts";
 
 function drawOrganicBloodDrip(
   canvas: SkCanvas,
@@ -181,15 +110,17 @@ function drawOrganicBloodDrip(
 function drawBloodPoolStrip(
   canvas: SkCanvas,
   paint: SkPaint,
-  x: number,
-  y: number,
-  width: number,
-  thickness: number,
+  strip: BloodPoolStripSpec,
 ): void {
-  const rect = Skia.XYWHRect(x, y - 1, width, thickness);
+  const rect = Skia.XYWHRect(
+    strip.x,
+    strip.y - 1,
+    strip.width,
+    strip.thickness,
+  );
   const shader = Skia.Shader.MakeLinearGradient(
-    Skia.Point(x, y),
-    Skia.Point(x + width, y),
+    Skia.Point(strip.x, strip.y),
+    Skia.Point(strip.x + strip.width, strip.y),
     [
       Skia.Color("transparent"),
       Skia.Color("#6e060e"),
@@ -216,34 +147,17 @@ export function drawHorrorBloodOverlays(
   canvas: SkCanvas,
   paint: SkPaint,
 ): void {
-  drawBloodPoolStrip(canvas, paint, 40, CARD_MARGIN, 110, 7);
-  drawBloodPoolStrip(canvas, paint, 930, CARD_MARGIN, 112, 7);
-  drawBloodPoolStrip(
-    canvas,
-    paint,
-    PHOTO_FRAME_RECT.x + 8,
-    PHOTO_FRAME_RECT.y,
-    100,
-    6,
+  BLOOD_POOL_STRIPS.forEach((strip) =>
+    drawBloodPoolStrip(canvas, paint, strip),
   );
-  drawBloodPoolStrip(
-    canvas,
-    paint,
-    PHOTO_FRAME_RECT.x + PHOTO_FRAME_RECT.width - 108,
-    PHOTO_FRAME_RECT.y,
-    100,
-    6,
+  TOP_BORDER_BLOOD_DRIPS.forEach((drip) =>
+    drawOrganicBloodDrip(canvas, paint, drip),
+  );
+  PHOTO_FRAME_BLOOD_DRIPS.forEach((drip) =>
+    drawOrganicBloodDrip(canvas, paint, drip),
   );
 
-  for (let i = 0; i < TOP_BORDER_BLOOD_DRIPS.length; i += 1) {
-    drawOrganicBloodDrip(canvas, paint, TOP_BORDER_BLOOD_DRIPS[i]);
-  }
-  for (let i = 0; i < PHOTO_FRAME_BLOOD_DRIPS.length; i += 1) {
-    drawOrganicBloodDrip(canvas, paint, PHOTO_FRAME_BLOOD_DRIPS[i]);
-  }
-
-  for (let i = 0; i < BLOOD_SPLATTERS.length; i += 1) {
-    const s = BLOOD_SPLATTERS[i];
+  BLOOD_SPLATTERS.forEach((s) => {
     paint.reset();
     paint.setAntiAlias(true);
     paint.setColor(Skia.Color(`rgba(138, 10, 20, ${s.alpha.toFixed(2)})`));
@@ -252,5 +166,5 @@ export function drawHorrorBloodOverlays(
       Skia.Color(`rgba(255, 118, 128, ${(s.alpha * 0.45).toFixed(2)})`),
     );
     canvas.drawCircle(s.x - s.r * 0.28, s.y - s.r * 0.28, s.r * 0.28, paint);
-  }
+  });
 }

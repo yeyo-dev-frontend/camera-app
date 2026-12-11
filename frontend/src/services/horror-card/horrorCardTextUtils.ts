@@ -96,8 +96,44 @@ export function drawWrappedText(
   maxLines: number,
 ): number {
   const lines = wrapTextToLines(font, text, maxWidth, maxLines);
-  for (let i = 0; i < lines.length; i += 1) {
-    canvas.drawText(lines[i], x, startBaselineY + i * lineHeight, paint, font);
-  }
+  lines.forEach((line, index) => {
+    canvas.drawText(line, x, startBaselineY + index * lineHeight, paint, font);
+  });
   return lines.length;
+}
+
+export function formatDiagnosticSensorTag(
+  threatLevel = "MODERADO",
+  checksum = "",
+): string {
+  const cleanThreat = threatLevel.trim().toUpperCase();
+  const classCode =
+    cleanThreat === "CRÍTICO"
+      ? "CLASE IV"
+      : cleanThreat === "ALTO"
+        ? "CLASE III"
+        : cleanThreat === "MODERADO"
+          ? "CLASE II"
+          : "CLASE I";
+  const node = checksum.trim().slice(0, 4).toUpperCase();
+  return node
+    ? `ANOMALÍA ÓPTICA · ${classCode} · #${node}`
+    : `ANOMALÍA ÓPTICA · ${classCode}`;
+}
+
+export function formatHorrorFilterTag(
+  _filterName?: string,
+  intensityPct = 100,
+  filterId?: string,
+): string {
+  if (filterId === "original" || intensityPct <= 0) {
+    return "REGISTRO ÓPTICO · LENTE LIMPIO";
+  }
+  const classCode =
+    intensityPct >= 85
+      ? "CLASE IV"
+      : intensityPct >= 55
+        ? "CLASE III"
+        : "CLASE II";
+  return `ANOMALÍA ÓPTICA · ${classCode}`;
 }

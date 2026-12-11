@@ -1,4 +1,11 @@
-import { useCallback, useMemo, useRef, useState, type RefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import {
   CommonResolutions,
   useCameraDevice,
@@ -112,6 +119,14 @@ export function useNativeCameraLifecycle(
     photoOutput,
     mlKitFaceSync,
   });
+
+  useEffect(
+    () => () => {
+      ready.current = false;
+      onReadyChange(false);
+    },
+    [onReadyChange],
+  );
 
   const reportError = useCallback(
     (cause: unknown) => {

@@ -4,10 +4,12 @@ import type { DrawPhotoFilterParams } from "../types/filters";
 import { drawFilteredBaseImage } from "./skia-filters/drawBaseImage.ts";
 import {
   drawChromaticAberration,
-  drawEdgeAndVignette,
   drawFilmGrain,
+} from "./skia-filters/drawChromaticAndGrain.ts";
+import {
+  drawEdgeAndVignette,
   drawScanlines,
-} from "./skia-filters/drawFilterEffects.ts";
+} from "./skia-filters/drawScanlinesAndVignette.ts";
 
 export { drawParanormalOverlay } from "./skia-filters/drawParanormalOverlay.ts";
 
@@ -39,24 +41,27 @@ export function drawPhotoFilter({
       source,
       renderBaseImage,
     );
+    if (!passthrough) {
+      drawRect = Skia.XYWHRect(0, 0, outW, outH);
+      drawChromaticAberration(
+        canvas,
+        skImage,
+        srcRect,
+        drawRect,
+        paint,
+        source,
+        outW,
+        outH,
+        filter,
+      );
+      paint.reset();
+    }
     if (onAfterBaseImage) {
       onAfterBaseImage();
     }
-    if (passthrough) {
+    if (passthrough || !drawRect) {
       return;
     }
-    drawRect = Skia.XYWHRect(0, 0, outW, outH);
-    drawChromaticAberration(
-      canvas,
-      skImage,
-      srcRect,
-      drawRect,
-      paint,
-      source,
-      outW,
-      outH,
-      filter,
-    );
     drawFilmGrain(canvas, dstRect, paint, filter);
     paint.reset();
     drawScanlines(canvas, drawRect, paint, outW, outH, filter);

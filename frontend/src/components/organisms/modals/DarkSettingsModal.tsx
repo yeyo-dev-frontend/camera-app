@@ -4,7 +4,7 @@ import {
 } from "../../../services/video/videoCapturePolicy";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useCallback, useMemo } from "react";
-import { Modal, ScrollView } from "react-native";
+import { Modal, ScrollView, useWindowDimensions } from "react-native";
 
 import { GLOW_SHADOWS } from "../../../constants/shadows";
 import {
@@ -90,6 +90,8 @@ function DarkSettingsModalImpl({
   sceneProfiles,
   onApplySceneProfile,
 }: DarkSettingsModalProps) {
+  const { height: windowHeight } = useWindowDimensions();
+
   const lightingMode = useMemo(
     () => resolveLightingMode(flash, enableTorch),
     [flash, enableTorch],
@@ -133,6 +135,8 @@ function DarkSettingsModalImpl({
 
   if (!visible) return null;
 
+  const scrollMaxHeight = Math.max(320, Math.round(windowHeight * 0.78));
+
   return (
     <Modal
       visible={visible}
@@ -140,22 +144,28 @@ function DarkSettingsModalImpl({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <PressArea
-        className="flex-1 bg-black/80 items-center justify-center p-[20px]"
-        onPress={onClose}
-      >
+      <Box className="flex-1 items-center justify-center p-[20px]">
         <PressArea
+          className="absolute inset-0 bg-black/80"
+          onPress={onClose}
+          accessibilityLabel="Cerrar ajustes"
+        />
+        <Box
           style={GLOW_SHADOWS.sheet}
-          className="w-full max-w-[365px] max-h-[86%] rounded-[4px] border border-[#dc1c1c]/65 overflow-hidden"
-          onPress={() => {}}
+          className="w-full max-w-[365px] rounded-[4px] border border-[#dc1c1c]/65 overflow-hidden"
         >
           <LinearGradient
             colors={["#130709", "#08070a", "#050506"]}
-            className="p-5"
+            className="px-5 pt-5 pb-4"
           >
             <ModalHeaderBar title="AJUSTES RÁPIDOS" onClose={onClose} />
             <Box className="h-[1px] bg-[#ff2d2d]/20 my-[12px]" />
-            <ScrollView showsVerticalScrollIndicator={false}>
+            <ScrollView
+              style={{ maxHeight: scrollMaxHeight }}
+              showsVerticalScrollIndicator
+              nestedScrollEnabled
+              contentContainerStyle={{ paddingBottom: 12 }}
+            >
               <SceneProfileSelector
                 profiles={sceneProfiles}
                 activeProfileId={activeProfileId}
@@ -205,8 +215,8 @@ function DarkSettingsModalImpl({
               />
             </ScrollView>
           </LinearGradient>
-        </PressArea>
-      </PressArea>
+        </Box>
+      </Box>
     </Modal>
   );
 }

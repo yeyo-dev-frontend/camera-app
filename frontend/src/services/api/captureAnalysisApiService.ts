@@ -18,6 +18,10 @@ export async function analyzeCaptureWithBackend({
   filterName = "ABISMO",
   intensity = 1,
   showParanormalOverlay = true,
+  entityId = null,
+  entitySide = null,
+  shotFraming = null,
+  faceEffect = "off",
 }: AnalyzeCaptureRequest): Promise<ParanormalReport> {
   const { fileSize, byteSignature } = await extractPhotoSignature(photoUri);
   const payload = {
@@ -27,6 +31,10 @@ export async function analyzeCaptureWithBackend({
     showParanormalOverlay,
     fileSize,
     byteSignature,
+    entityId,
+    entitySide,
+    shotFraming,
+    faceEffect,
   };
 
   try {
@@ -48,6 +56,10 @@ export async function requestEvidenceDossier({
   filterName = "ABISMO",
   intensity = 1,
   showParanormalOverlay = true,
+  entityId = null,
+  entitySide = null,
+  shotFraming = null,
+  faceEffect = "off",
   report = null,
 }: AnalyzeCaptureRequest): Promise<string> {
   const { fileSize, byteSignature } = await extractPhotoSignature(photoUri);
@@ -58,6 +70,10 @@ export async function requestEvidenceDossier({
     showParanormalOverlay,
     fileSize,
     byteSignature,
+    entityId,
+    entitySide,
+    shotFraming,
+    faceEffect,
   };
 
   try {
@@ -72,11 +88,18 @@ export async function requestEvidenceDossier({
   } catch {}
 
   const active = report || buildLocalFallbackReport(payload);
-  return [
-    `[${active.caseId}] ACTIVIDAD ${active.threatLevel}`,
-    `FILTRO: ${active.filterName}`,
-    `CAMPO EMF: ${active.emfReading} | FRECUENCIA: ${active.frequencyHz} | TEMPERATURA: ${active.temperatureDrop}`,
-    `ANOMALÍA: ${active.anomalyType}`,
-    `DICTAMEN: ${active.verdict}`,
-  ].join("\n");
+  const sealCode = `SIGIL-${(active.checksum || "D4RKS1").slice(0, 6)}`;
+  const phaseInfo = active.phaseLabel || "UMBRAL ACTIVO";
+  const lines = [
+    `[${active.caseId}] DIAGNÓSTICO PARANORMAL · RIESGO ${active.threatLevel}`,
+    `FASE ESPECTRAL: ${phaseInfo} · SELLO ${sealCode}`,
+    `PRESENCIA EMF: ${active.emfReading} | PSICOFONÍA: ${active.frequencyHz} | FRÍO MORTAL: ${active.temperatureDrop}`,
+    `ENTIDAD DETECTADA: ${active.anomalyType}`,
+    `DICTAMEN FORENSE: ${active.verdict}`,
+  ];
+  if (active.whisper) {
+    lines.push(`SUSURRO CAPTADO: ${active.whisper}`);
+  }
+  lines.push(`HASH: ${active.checksum} · ARCHIVO FORENSE`);
+  return lines.join("\n");
 }

@@ -3,6 +3,7 @@ import type {
   CameraCaptureResult,
   CapturedPhotoInfo,
 } from "../../types/camera";
+import type { CapturedEntityMetadata } from "../../types/paranormalEntity";
 import { buildPhotoCaptureFeedback } from "../../utils/faceEffectLabels";
 import { measureCaptureStage } from "../captureTiming";
 import { saveMediaToGallery } from "../media-library/mediaLibraryService";
@@ -22,6 +23,7 @@ export async function processCapturedPhoto(
   onPhase: (phase: "processing" | "saving") => void,
 ): Promise<{ photo: CapturedPhotoInfo; message: string }> {
   let faceEffectApplied = false;
+  let entityMetadata: CapturedEntityMetadata | null = null;
   const { uri, filterError } = await saveCapturedPhoto(photo.uri, {
     process: async () => {
       onPhase("processing");
@@ -34,6 +36,7 @@ export async function processCapturedPhoto(
         }),
       );
       faceEffectApplied = processed.faceEffectApplied;
+      entityMetadata = processed.entityMetadata ?? null;
       return processed.uri;
     },
     save: (output) => {
@@ -54,6 +57,8 @@ export async function processCapturedPhoto(
     faceEffect: filterError ? "off" : (options.faceEffect ?? "off"),
     faceEffectApplied: !filterError && faceEffectApplied,
   });
+  const appliedFaceEffect =
+    !filterError && faceEffectApplied ? (options.faceEffect ?? "off") : "off";
   return {
     photo: {
       uri,
@@ -62,6 +67,8 @@ export async function processCapturedPhoto(
       showParanormalOverlay:
         !filterError && (options.showParanormalOverlay ?? true),
       filterName: captureLabel,
+      entity: filterError ? null : entityMetadata,
+      faceEffect: appliedFaceEffect,
     },
     message: filterError
       ? "FALLÓ EL EFECTO: FOTO ORIGINAL GUARDADA"

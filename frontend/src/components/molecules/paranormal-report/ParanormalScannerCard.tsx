@@ -55,7 +55,7 @@ function ParanormalScannerCardImpl({
             style={MONO_FONT_STYLE}
             className={`text-[8.5px] font-black tracking-[1.2px] ${threat.badgeText}`}
           >
-            ACTIVIDAD {report.threatLevel}
+            RIESGO {report.threatLevel}
           </Paragraph>
         </Box>
       </Box>
@@ -84,6 +84,14 @@ function ParanormalScannerCardImpl({
         <Paragraph className="text-[#a1a1aa] text-[10px] leading-[14px]">
           {report.verdict}
         </Paragraph>
+        {report.whisper ? (
+          <Paragraph
+            style={MONO_FONT_STYLE}
+            className="text-[#f87171] text-[9.5px] italic tracking-[0.4px] pt-1"
+          >
+            {report.whisper}
+          </Paragraph>
+        ) : null}
       </Box>
 
       <Box className="flex-row items-center justify-between gap-2 pt-0.5">

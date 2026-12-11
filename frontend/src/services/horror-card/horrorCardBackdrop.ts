@@ -9,6 +9,7 @@ import {
   type SkPaint,
 } from "@shopify/react-native-skia";
 
+import { drawOccultSummoningSigil } from "./horrorCardOccultSigil.ts";
 import {
   HORROR_CARD_HEIGHT,
   HORROR_CARD_WIDTH,
@@ -121,16 +122,16 @@ export function drawHorrorCardBackdrop(
       );
     }
 
-    // Subtle crimson atmospheric glow behind the evidence photo center
+    // Subtle crimson atmospheric glow behind the evidence photo & cursed sigil
     const glowShader = Skia.Shader.MakeRadialGradient(
-      Skia.Point(HORROR_CARD_WIDTH * 0.5, 580),
-      640,
+      Skia.Point(HORROR_CARD_WIDTH * 0.5, 640),
+      720,
       [
-        Skia.Color("rgba(130, 8, 18, 0.24)"),
-        Skia.Color("rgba(62, 3, 9, 0.10)"),
+        Skia.Color("rgba(155, 8, 20, 0.30)"),
+        Skia.Color("rgba(76, 3, 10, 0.14)"),
         Skia.Color("transparent"),
       ],
-      [0, 0.55, 1],
+      [0, 0.58, 1],
       TileMode.Clamp,
     );
     if (glowShader) {
@@ -143,6 +144,9 @@ export function drawHorrorCardBackdrop(
         glowShader.dispose();
       }
     }
+
+    // Etched blood-crimson occult summoning sigils in the abyssal background
+    drawOccultSummoningSigil(canvas, paint);
 
     // Ghosted bloody handprint watermark on the lower-right abyss
     if (assets.handprint) {

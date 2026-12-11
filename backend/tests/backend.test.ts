@@ -107,10 +107,57 @@ test("POST /api/analyze-capture computes deterministic spectral report from capt
   assert.equal(report1.caseId, report2.caseId);
   assert.equal(report1.checksum, report2.checksum);
   assert.equal(report1.emfReading, report2.emfReading);
+  assert.equal(report1.whisper, report2.whisper);
+  assert.ok(report1.whisper.startsWith("«") && report1.whisper.endsWith("»"));
   assert.ok(report1.caseId.startsWith("EXP-"));
   assert.ok(
     ["CRÍTICO", "ALTO", "MODERADO", "LATENTE"].includes(report1.threatLevel),
   );
+});
+
+test("POST /api/analyze-capture delivers entity-synced horror lore even on original normal photos", async () => {
+  const res = await app.request("/api/analyze-capture", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      filterId: "original",
+      filterName: "ORIGINAL",
+      intensity: 0,
+      showParanormalOverlay: true,
+      entityId: "watcher_shoulder",
+      entitySide: "left",
+      shotFraming: "selfie",
+      faceEffect: "possessed",
+      fileSize: 512000,
+      byteSignature: "deadbeef12345678",
+    }),
+  });
+  assert.equal(res.status, 200);
+  const report = (await res.json()) as CaptureAnalysisReport;
+  assert.ok(report.anomalyType.includes("hombro izquierdo"));
+  assert.ok(report.verdict.startsWith("A lente limpio y sin alteraciones"));
+  assert.ok(!report.verdict.toLowerCase().includes("filtro"));
+  assert.ok(!report.caseId.includes("ORIGIN"));
+  assert.ok(report.whisper.startsWith("«"));
+
+  // Normal photo without explicit entityId still produces horror lore + whisper
+  const normalRes = await app.request("/api/analyze-capture", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      filterId: "original",
+      filterName: "ORIGINAL",
+      intensity: 0,
+      showParanormalOverlay: false,
+      fileSize: 310000,
+      byteSignature: "0011223344556677",
+    }),
+  });
+  assert.equal(normalRes.status, 200);
+  const normalReport = (await normalRes.json()) as CaptureAnalysisReport;
+  assert.ok(normalReport.anomalyType.length > 8);
+  assert.ok(normalReport.verdict.length > 20);
+  assert.ok(normalReport.whisper.startsWith("«"));
 });
 
 test("POST /api/evidence-dossier generates classified paranormal dossier", async () => {
@@ -128,8 +175,29 @@ test("POST /api/evidence-dossier generates classified paranormal dossier", async
   assert.equal(res.status, 200);
   const dossier = (await res.json()) as EvidenceDossier;
   assert.ok(dossier.sealCode.startsWith("SIGIL-"));
-  assert.ok(dossier.summaryText.includes("IR NOCTURNO"));
+  assert.ok(dossier.summaryText.includes("DIAGNÓSTICO PARANORMAL"));
+  assert.ok(dossier.summaryText.includes("PRESENCIA EMF:"));
+  assert.ok(dossier.summaryText.includes("PSICOFONÍA:"));
+  assert.ok(dossier.summaryText.includes("FRÍO MORTAL:"));
+  assert.ok(dossier.summaryText.includes("SUSURRO CAPTADO:"));
+  assert.ok(!dossier.summaryText.toUpperCase().includes("FILTRO"));
   assert.equal(dossier.analysis.filterId, "nocturna");
+
+  const preformattedRes = await app.request("/api/evidence-dossier", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      filterId: "noir",
+      filterName: "NOIR 100%",
+      intensity: 1,
+      fileSize: 192000,
+      byteSignature: "ff8cf1b6c181",
+    }),
+  });
+  const preformatted = (await preformattedRes.json()) as EvidenceDossier;
+  assert.ok(!preformatted.summaryText.toUpperCase().includes("FILTRO"));
+  assert.ok(!preformatted.summaryText.toUpperCase().includes("NOIR"));
+  assert.ok(preformatted.summaryText.includes("RIESGO "));
 });
 
 test("OOP services and application classes instantiate independently with isolated state", () => {
@@ -230,6 +298,9 @@ test("analysis rejects inherited lore keys and unsafe numeric coercion without c
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           filterId,
+          entityId: filterId,
+          entitySide: filterId,
+          faceEffect: filterId,
           intensity: { toString: null, valueOf: null },
         }),
       });

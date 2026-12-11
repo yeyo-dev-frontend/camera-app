@@ -17,8 +17,8 @@ function SegmentedOptionRowImpl<T extends string | number>({
   onSelect,
 }: SegmentedOptionRowProps<T>) {
   return (
-    <Box className="mb-3.5">
-      <Paragraph className="text-[#9e9ea8] text-[11px] font-bold tracking-[1.4px] mb-2">
+    <Box className="mb-2.5">
+      <Paragraph className="text-[#9e9ea8] text-[11px] font-bold tracking-[1.4px] mb-1.5">
         {title}
       </Paragraph>
       <Box className="flex-row bg-obsidian-800 rounded-[3px] p-[3px] border border-white/[0.08]">

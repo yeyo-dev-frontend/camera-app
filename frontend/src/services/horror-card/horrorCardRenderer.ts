@@ -9,12 +9,11 @@ import {
 
 import { drawHorrorCardBackdrop } from "./horrorCardBackdrop.ts";
 import { drawHorrorCardBordersAndBlood } from "./horrorCardBordersAndBlood.ts";
-import {
-  drawHorrorDossierVerdictAndFooter,
-  drawHorrorTelemetryStrip,
-} from "./horrorCardDossierBody.ts";
+import { drawHorrorDossierVerdictAndFooter } from "./horrorCardDossierBody.ts";
 import { drawHorrorCardHeader, type DossierFonts } from "./horrorCardHeader.ts";
 import { drawHorrorPhotoFrame } from "./horrorCardPhotoFrame.ts";
+import { drawHorrorTelemetryStrip } from "./horrorCardTelemetry.ts";
+import { formatDiagnosticSensorTag } from "./horrorCardTextUtils.ts";
 import type {
   HorrorCardAssets,
   HorrorCardRenderInput,
@@ -64,9 +63,9 @@ export function drawHorrorEvidenceCard(
   const stampFont = makeCardFont(monoBold, 22);
 
   try {
-    const filterTag =
+    const diagnosticTag =
       input.filterLabel ||
-      `FILTRO · ${report.filterName} (${report.intensity}%)`;
+      formatDiagnosticSensorTag(report.threatLevel, report.checksum);
     const sealCode = `SIGIL-${report.checksum.slice(0, 6)}`;
 
     drawHorrorCardBackdrop(canvas, paint, assets);
@@ -75,7 +74,7 @@ export function drawHorrorEvidenceCard(
       canvas,
       paint,
       photoImage,
-      filterTag,
+      diagnosticTag,
       sealCode,
       tagFont,
       stampFont,
