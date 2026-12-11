@@ -33,6 +33,7 @@ function VideoHudButtonImpl({
         active={selected}
         idleColor="#73816a"
         activeColor="#c0efae"
+        bleed={false}
       />
       <Paragraph
         style={MONO_FONT_STYLE}
