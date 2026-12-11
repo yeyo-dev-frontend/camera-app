@@ -32,7 +32,7 @@ function ZoomControlPanelImpl({
 
   return (
     <OpticsPopoverContainer
-      title={`ZOOM ÓPTICO · ${formatZoomLabel(zoom).toUpperCase()}`}
+      title={`EL ENTE SE ACERCA · ${formatZoomLabel(zoom).toUpperCase()}`}
     >
       <Btn
         disabled={disabled || zoom <= MIN_ZOOM_FACTOR}

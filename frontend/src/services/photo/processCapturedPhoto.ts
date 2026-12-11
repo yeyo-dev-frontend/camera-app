@@ -71,7 +71,7 @@ export async function processCapturedPhoto(
       faceEffect: appliedFaceEffect,
     },
     message: filterError
-      ? "FALLÓ EL EFECTO: FOTO ORIGINAL GUARDADA"
+      ? "LA MALDICIÓN FALLÓ: SE GUARDÓ LA FOTO ORIGINAL"
       : toastMessage,
   };
 }

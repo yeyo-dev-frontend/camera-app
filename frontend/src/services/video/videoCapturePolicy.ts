@@ -3,8 +3,8 @@ import type { VideoQuality } from "../../types/camera";
 export type { VideoQuality };
 
 export const VIDEO_QUALITY_OPTIONS = [
-  { key: "720p", label: "720p · RÁPIDO" },
-  { key: "1080p", label: "1080p · DETALLE" },
+  { key: "720p", label: "720p · VELOZ" },
+  { key: "1080p", label: "1080p · DIABÓLICO" },
 ] as const;
 
 // Vision Camera uses portrait dimensions for its standard resolution targets.

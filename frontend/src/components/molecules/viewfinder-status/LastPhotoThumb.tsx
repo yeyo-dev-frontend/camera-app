@@ -23,7 +23,7 @@ function LastPhotoThumbImpl({
       onPress={onOpenPhotoPreview}
       accessibilityLabel="Ver última foto capturada"
       style={GLOW_SHADOWS.thumb}
-      className="absolute top-[58px] left-[20px] w-[46px] h-[58px] rounded-[2px] overflow-hidden bg-obsidian-950 border border-crimson-500/80"
+      className="w-[48px] h-[60px] rounded-[2px] overflow-hidden bg-obsidian-950 border border-crimson-500/75"
     >
       <Img
         source={{ uri: lastPhoto.uri }}

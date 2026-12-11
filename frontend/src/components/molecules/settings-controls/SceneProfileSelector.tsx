@@ -18,9 +18,9 @@ function SceneProfileSelectorImpl({
   const activeProfile = profiles.find((p) => p.id === activeProfileId);
 
   return (
-    <Box className="mb-3">
-      <Paragraph className="text-[#9e9ea8] text-[11px] font-bold tracking-[1.4px] mb-1.5">
-        MODO DE ESCENA
+    <Box className="mb-4">
+      <Paragraph className="text-[#9e9ea8] text-[11px] font-bold tracking-[1.4px] mb-2">
+        ATMÓSFERA
       </Paragraph>
       <Box className="flex-row flex-wrap gap-1.5">
         {profiles.map((profile) => {
@@ -32,7 +32,7 @@ function SceneProfileSelectorImpl({
               accessibilityRole="button"
               accessibilityLabel={`Escena ${profile.label}`}
               accessibilityState={{ selected: active }}
-              className={`px-2.5 py-[7px] rounded-[3px] border ${
+              className={`px-3 min-h-[44px] justify-center rounded-[3px] border ${
                 active
                   ? "bg-[#8c0e0e]/50 border-crimson-500"
                   : "bg-obsidian-800 border-white/[0.08]"

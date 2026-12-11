@@ -7,7 +7,6 @@ import type {
   CameraControllerHandle,
   CameraFacing,
   CameraMode,
-  CapturedPhotoInfo,
   FaceEffectMode,
   FlashMode,
   PhotoQuality,
@@ -17,7 +16,6 @@ import type { FilterPreset, ResolvedFilter } from "../../../types/filters";
 import { Box } from "../../atoms";
 import { OpticsControlBar } from "../../molecules/optics-controls/OpticsControlBar";
 import { DarkToastBanner } from "../../molecules/viewfinder-status/DarkToastBanner";
-import { LastPhotoThumb } from "../../molecules/viewfinder-status/LastPhotoThumb";
 import { ShutterBlinkOverlay } from "../../molecules/viewfinder-status/ShutterBlinkOverlay";
 import { FilterSelectorBar } from "../filter-bar/FilterSelectorBar";
 import { VideoHud } from "../video-hud/VideoHud";
@@ -51,8 +49,6 @@ export interface CameraViewfinderProps {
   readonly onSelectFilter: (filterId: string) => void;
   readonly showParanormalOverlay: boolean;
   readonly showGuides: boolean;
-  readonly lastPhoto: CapturedPhotoInfo | null;
-  readonly onOpenPhotoPreview: () => void;
   readonly isRecording: boolean;
   readonly isBusy: boolean;
   readonly shutterFlashAnim: Animated.Value;
@@ -67,14 +63,7 @@ export interface CameraViewfinderProps {
 }
 
 function CameraViewfinderImpl(props: CameraViewfinderProps) {
-  const {
-    mode,
-    previewModalVisible,
-    lastPhoto,
-    isRecording,
-    isBusy,
-    onOpenPhotoPreview,
-  } = props;
+  const { mode, previewModalVisible, isRecording, isBusy } = props;
   const {
     zoom,
     exposureBias,
@@ -126,13 +115,7 @@ function CameraViewfinderImpl(props: CameraViewfinderProps) {
           onSelectFaceEffect={onSelectFaceEffect}
           onResetOptics={onResetOptics}
         />
-        {photoMode ? (
-          <LastPhotoThumb
-            lastPhoto={lastPhoto}
-            isRecording={isRecording}
-            onOpenPhotoPreview={onOpenPhotoPreview}
-          />
-        ) : (
+        {!photoMode && (
           <VideoHud
             isRecording={isRecording}
             isBusy={isBusy}

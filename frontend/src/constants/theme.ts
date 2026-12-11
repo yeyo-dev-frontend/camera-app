@@ -64,23 +64,23 @@ export const CAMERA_MODES: {
 };
 
 export const TIMER_OPTIONS: readonly SegmentedOption<TimerSeconds>[] = [
-  { key: 0, label: "OFF" },
-  { key: 3, label: "3S" },
-  { key: 5, label: "5S" },
+  { key: 0, label: "YA" },
+  { key: 3, label: "3 LATIDOS" },
+  { key: 5, label: "5 LATIDOS" },
 ];
 
 export const PHOTO_QUALITY_OPTIONS: readonly SegmentedOption<PhotoQuality>[] = [
-  { key: "standard", label: "ESTÁNDAR" },
-  { key: "high", label: "ALTA" },
-  { key: "max", label: "MÁXIMA" },
+  { key: "standard", label: "BRUMA" },
+  { key: "high", label: "NÍTIDA" },
+  { key: "max", label: "REVELACIÓN" },
 ];
 
 export const FILTER_COLLECTION_OPTIONS: readonly SegmentedOption<FilterCollectionKey>[] =
   [
-    { key: "all", label: "COMPLETA" },
+    { key: "all", label: "TODO EL GRIMORIO" },
     { key: "espectral", label: "ESPECTRAL" },
     { key: "ocultista", label: "OCULTISTA" },
-    { key: "clasica", label: "BASE" },
+    { key: "clasica", label: "LO ESENCIAL" },
   ];
 
 export const PHOTO_QUALITY_CONFIG: Record<

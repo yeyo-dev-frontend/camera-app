@@ -31,7 +31,7 @@ function SegmentedOptionRowImpl<T extends string | number>({
               accessibilityRole="button"
               accessibilityLabel={`${title} ${opt.label}`}
               accessibilityState={{ selected: active }}
-              className={`flex-1 py-[7px] rounded-[3px] items-center ${
+              className={`flex-1 min-h-[44px] py-[7px] rounded-[3px] items-center justify-center ${
                 active
                   ? "bg-[#8c0e0e]/50 border border-crimson-500"
                   : "border border-transparent"

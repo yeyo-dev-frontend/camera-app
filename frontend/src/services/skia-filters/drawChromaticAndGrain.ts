@@ -1,6 +1,9 @@
 import {
   BlendMode,
+  FilterMode,
+  MipmapMode,
   Skia,
+  TileMode,
   type SkCanvas,
   type SkHostRect,
   type SkImage,
@@ -10,6 +13,10 @@ import {
 } from "@shopify/react-native-skia";
 
 import type { FrameGeometry, ResolvedFilter } from "../../types/filters";
+import {
+  CHROMATIC_CYAN_FALLBACK,
+  CHROMATIC_RED_FALLBACK,
+} from "./chromaticMatrices.ts";
 import { drawOrientedImage } from "./drawBaseImage.ts";
 
 declare global {
@@ -65,28 +72,7 @@ export function drawChromaticAberration(
     outW,
     outH,
     shift,
-    filter.chromaticRedMatrix ?? [
-      0.95,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0.32 * filter.intensity,
-      0,
-    ],
+    filter.chromaticRedMatrix ?? CHROMATIC_RED_FALLBACK(filter.intensity),
   );
   drawShiftedChannel(
     canvas,
@@ -98,29 +84,51 @@ export function drawChromaticAberration(
     outW,
     outH,
     -shift,
-    filter.chromaticCyanMatrix ?? [
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0.32,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0.95,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0.3 * filter.intensity,
-      0,
-    ],
+    filter.chromaticCyanMatrix ?? CHROMATIC_CYAN_FALLBACK(filter.intensity),
   );
+}
+
+const GRAIN_TILE = 256;
+
+// Fractal noise is evaluated per pixel on every frame, which is costly on
+// mid/low-end GPUs. The grain is static anyway, so bake one seamless tile
+// once (stitched noise) and repeat it: a single texture lookup per pixel.
+function bakeGrainShader(): SkShader | null {
+  "worklet";
+  const noise = Skia.Shader.MakeFractalNoise(
+    0.65,
+    0.65,
+    2,
+    13,
+    GRAIN_TILE,
+    GRAIN_TILE,
+  );
+  const surface = Skia.Surface.Make(GRAIN_TILE, GRAIN_TILE);
+  if (!surface) return noise;
+  const tilePaint = Skia.Paint();
+  const tileRect = Skia.XYWHRect(0, 0, GRAIN_TILE, GRAIN_TILE);
+  let tile: SkImage | null = null;
+  try {
+    tilePaint.setShader(noise);
+    surface.getCanvas().drawRect(tileRect, tilePaint);
+    surface.flush();
+    tile = surface.makeImageSnapshot();
+    const baked = tile.makeShaderOptions(
+      TileMode.Repeat,
+      TileMode.Repeat,
+      FilterMode.Nearest,
+      MipmapMode.None,
+    );
+    noise.dispose();
+    return baked;
+  } catch {
+    return noise;
+  } finally {
+    tile?.dispose();
+    tileRect.dispose();
+    tilePaint.dispose();
+    surface.dispose();
+  }
 }
 
 export function drawFilmGrain(
@@ -132,8 +140,7 @@ export function drawFilmGrain(
   "worklet";
   if (filter.grainOpacity <= 0) return;
   try {
-    const noiseShader = (globalThis.__darkNoiseShader ??=
-      Skia.Shader.MakeFractalNoise(0.65, 0.65, 2, 13, 0, 0));
+    const noiseShader = (globalThis.__darkNoiseShader ??= bakeGrainShader());
     if (!noiseShader) return;
     const grainCf = Skia.ColorFilter.MakeMatrix(
       filter.grainMatrix ?? [

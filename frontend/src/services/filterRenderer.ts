@@ -10,6 +10,7 @@ import {
   drawEdgeAndVignette,
   drawScanlines,
 } from "./skia-filters/drawScanlinesAndVignette.ts";
+import { drawFusedBaseImage } from "./skia-filters/fusedBaseShader.ts";
 
 export { drawParanormalOverlay } from "./skia-filters/drawParanormalOverlay.ts";
 
@@ -30,30 +31,50 @@ export function drawPhotoFilter({
   const paint = Skia.Paint();
   let drawRect: SkHostRect | null = null;
   try {
-    drawFilteredBaseImage(
-      canvas,
-      skImage,
-      srcRect,
-      dstRect,
-      paint,
-      filter.colorMatrix,
-      passthrough,
-      source,
-      renderBaseImage,
-    );
-    if (!passthrough) {
-      drawRect = Skia.XYWHRect(0, 0, outW, outH);
-      drawChromaticAberration(
+    // Fast path: grading + chromatic aberration in one GPU pass. The face
+    // warp supplies its own base image, so it keeps the layered path.
+    const fused =
+      !passthrough &&
+      !renderBaseImage &&
+      drawFusedBaseImage(
+        canvas,
+        skImage,
+        srcRect.width,
+        srcRect.height,
+        outW,
+        outH,
+        paint,
+        filter,
+        source,
+      );
+    if (!fused) {
+      drawFilteredBaseImage(
         canvas,
         skImage,
         srcRect,
-        drawRect,
+        dstRect,
         paint,
+        filter.colorMatrix,
+        passthrough,
         source,
-        outW,
-        outH,
-        filter,
+        renderBaseImage,
       );
+    }
+    if (!passthrough) {
+      drawRect = Skia.XYWHRect(0, 0, outW, outH);
+      if (!fused) {
+        drawChromaticAberration(
+          canvas,
+          skImage,
+          srcRect,
+          drawRect,
+          paint,
+          source,
+          outW,
+          outH,
+          filter,
+        );
+      }
       paint.reset();
     }
     if (onAfterBaseImage) {

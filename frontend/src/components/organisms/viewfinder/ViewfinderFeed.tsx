@@ -1,6 +1,8 @@
 import type { VideoQuality } from "../../../services/video/videoCapturePolicy";
-import React, { type RefObject } from "react";
+import React, { useCallback, type RefObject } from "react";
+import { StyleSheet, View, type GestureResponderEvent } from "react-native";
 
+import { usePinchToZoom } from "../../../hooks/camera-focus/usePinchToZoom";
 import { useTapToFocus } from "../../../hooks/camera-focus/useTapToFocus";
 import type {
   CameraControllerHandle,
@@ -11,7 +13,6 @@ import type {
   VideoEffect,
 } from "../../../types/camera";
 import type { ResolvedFilter } from "../../../types/filters";
-import { PressArea } from "../../atoms";
 import { FocusReticleIndicator } from "../../molecules/hud-guides/FocusReticleIndicator";
 import { VideoOverlay } from "../video-hud/VideoOverlay";
 import { FilterCamera } from "./FilterCamera";
@@ -39,6 +40,7 @@ export interface ViewfinderFeedProps {
   readonly videoMuted: boolean;
   readonly videoEffect: VideoEffect;
   readonly onReadyChange: (ready: boolean) => void;
+  readonly onSelectZoom: (value: number) => void;
 }
 
 function ViewfinderFeedImpl(props: ViewfinderFeedProps) {
@@ -74,6 +76,18 @@ function ViewfinderFeedImpl(props: ViewfinderFeedProps) {
     active && !props.isBusy && props.cameraReady,
     `${facing}:${photoMode}:${mirrorFront}`,
   );
+  const tapToFocus = useCallback(
+    (event: GestureResponderEvent) => {
+      handleTapToFocus(event).catch(() => {});
+    },
+    [handleTapToFocus],
+  );
+  const gestureHandlers = usePinchToZoom({
+    zoom,
+    enabled: active && !props.isBusy && props.cameraReady,
+    onZoom: props.onSelectZoom,
+    onTap: tapToFocus,
+  });
   const videoTorch =
     facing === "back" && (enableTorch || videoEffect === "night");
   const shared = {
@@ -114,12 +128,13 @@ function ViewfinderFeedImpl(props: ViewfinderFeedProps) {
       {!photoMode && <VideoOverlay effect={videoEffect} />}
       <ViewfinderHud showGuides={showGuides} />
       {active && !props.isBusy && props.cameraReady && (
-        <PressArea
-          className="absolute inset-0"
-          onPress={handleTapToFocus}
+        <View
+          style={StyleSheet.absoluteFill}
           onLayout={handleFocusLayout}
+          accessible
           accessibilityRole="button"
-          accessibilityLabel="Enfocar cámara"
+          accessibilityLabel="Enfocar cámara. Pellizca con dos dedos para acercar o alejar"
+          {...gestureHandlers}
         />
       )}
       <FocusReticleIndicator

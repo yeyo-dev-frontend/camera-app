@@ -43,7 +43,7 @@ function ModeTabButtonImpl({
           selected ? "text-[#fff0eb]" : "text-[#8c7e80]"
         }`}
       >
-        {isPicture ? "FOTO" : "VÍDEO"}
+        {isPicture ? "FOTO" : "VIDEO"}
       </Paragraph>
     </BloodButton>
   );

@@ -102,7 +102,10 @@ test("render failure saves the original and never reports a facial effect", asyn
     () => {},
   );
   assert.equal(result.photo.filterName, "ORIGINAL");
-  assert.equal(result.message, "FALLÓ EL EFECTO: FOTO ORIGINAL GUARDADA");
+  assert.equal(
+    result.message,
+    "LA MALDICIÓN FALLÓ: SE GUARDÓ LA FOTO ORIGINAL",
+  );
   assert.deepEqual(saved, ["file://sensor.jpg"]);
   assert.deepEqual(deleted, []);
   assert.equal(errors.length, 1);
