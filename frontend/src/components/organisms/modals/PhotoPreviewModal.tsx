@@ -10,7 +10,7 @@ import type {
   ParanormalEntityId,
   ShotFraming,
 } from "../../../types/paranormalEntity";
-import { Box, Img, PressArea } from "../../atoms";
+import { Box, CornerMarks, Img, PressArea } from "../../atoms";
 import { HorrorCardPreviewView } from "../../molecules/paranormal-report/HorrorCardPreviewView";
 import { ParanormalScannerCard } from "../../molecules/paranormal-report/ParanormalScannerCard";
 import { ModalHeaderBar } from "../../molecules/settings-controls/ModalHeaderBar";
@@ -88,7 +88,7 @@ function PhotoPreviewModalImpl({
         />
         <Box
           style={GLOW_SHADOWS.modal}
-          className="w-full max-w-[370px] rounded-[4px] border border-crimson-500/75 bg-obsidian-900 overflow-hidden"
+          className="w-full max-w-[370px] bg-obsidian-900 overflow-hidden"
         >
           <LinearGradient
             colors={["#140608", "#070709"]}
@@ -141,6 +141,7 @@ function PhotoPreviewModalImpl({
               />
             </ScrollView>
           )}
+          <CornerMarks active fourCorners size={16} thickness={2} />
         </Box>
       </Box>
     </Modal>

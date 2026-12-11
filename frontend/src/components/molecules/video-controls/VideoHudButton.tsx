@@ -1,7 +1,7 @@
 import React from "react";
 
 import { MONO_FONT_STYLE } from "../../../constants/shadows";
-import { Paragraph, PressArea } from "../../atoms";
+import { CornerMarks, Paragraph, PressArea } from "../../atoms";
 
 export interface VideoHudButtonProps {
   readonly label: string;
@@ -25,12 +25,16 @@ function VideoHudButtonImpl({
       accessibilityState={{ selected, disabled }}
       disabled={disabled}
       onPress={onPress}
-      className={`min-h-[44px] justify-center items-center px-2 border rounded-[3px] shrink ${
-        selected
-          ? "border-[#c0efae] bg-[#28442bdd]"
-          : "border-[#73816a] bg-[#080c08cc]"
+      className={`min-h-[44px] justify-center items-center px-2 shrink ${
+        selected ? "bg-[#28442bcc]" : "bg-[#080c08aa]"
       } ${disabled ? "opacity-55" : "opacity-100"}`}
     >
+      <CornerMarks
+        active={selected}
+        idleColor="#73816a"
+        activeColor="#c0efae"
+        bleed={false}
+      />
       <Paragraph
         style={MONO_FONT_STYLE}
         className="text-[#dce6cc] text-[9px] leading-[15px]"

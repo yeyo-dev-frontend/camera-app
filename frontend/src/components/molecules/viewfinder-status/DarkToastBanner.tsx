@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 import { Animated } from "react-native";
 
 import { GLOW_SHADOWS } from "../../../constants/shadows";
-import { Paragraph } from "../../atoms";
+import { CornerMarks, Paragraph } from "../../atoms";
 
 export interface DarkToastBannerProps {
   readonly toastMessage: string | null;
@@ -31,7 +31,7 @@ function DarkToastBannerImpl({
       pointerEvents="none"
       className={`absolute ${
         elevated ? "bottom-[118px]" : "bottom-[22px]"
-      } self-center bg-[#0a0405]/90 border border-[#d91e1e] px-4 py-2 rounded-[3px]`}
+      } self-center bg-[#0a0405]/85 px-4 py-2`}
       style={[
         GLOW_SHADOWS.toast,
         { opacity: toastAnim, transform: [{ translateY }] },
@@ -40,6 +40,7 @@ function DarkToastBannerImpl({
       <Paragraph className="text-[#ffe4e4] text-[11px] font-bold tracking-[1.4px]">
         {toastMessage}
       </Paragraph>
+      <CornerMarks active fourCorners size={7} />
     </Animated.View>
   );
 }

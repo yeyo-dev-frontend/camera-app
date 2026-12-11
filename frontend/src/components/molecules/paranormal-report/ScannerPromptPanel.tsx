@@ -1,7 +1,7 @@
 import React from "react";
 
 import { MONO_FONT_STYLE } from "../../../constants/shadows";
-import { Box, Paragraph } from "../../atoms";
+import { Box, CornerMarks, Paragraph } from "../../atoms";
 import { BloodButton } from "../blood-button/BloodButton";
 
 export interface ScannerPromptPanelProps {
@@ -16,12 +16,11 @@ function ScannerPromptPanelImpl({ loading, onScan }: ScannerPromptPanelProps) {
         bloodVariant="corner"
         disabled={loading}
         onPress={onScan}
-        className={`w-full py-2.5 px-4 rounded-[3px] border items-center justify-center ${
-          loading
-            ? "border-crimson-500 bg-[#2a070d]"
-            : "border-crimson-500/80 bg-[#1a0508]"
+        className={`w-full py-2.5 px-4 items-center justify-center ${
+          loading ? "bg-[#2a070d]" : "bg-[#1a0508]"
         }`}
       >
+        <CornerMarks active />
         <Box className="flex-row items-center gap-2">
           <Box
             className={`w-2 h-2 rounded-full ${

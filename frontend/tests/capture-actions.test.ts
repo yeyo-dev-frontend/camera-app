@@ -5,8 +5,11 @@ import test from "node:test";
 import type { UsePhotoCaptureActionParams } from "../src/hooks/camera-controller/usePhotoCaptureAction.ts";
 import type { UseVideoRecordActionParams } from "../src/hooks/camera-controller/useVideoRecordAction.ts";
 import type { CameraRuntimeSnapshot } from "../src/types/camera.ts";
+import { createBackgroundCaptureQueue } from "../src/services/capture/backgroundCaptureQueue.ts";
 
 const require = createRequire(import.meta.url);
+// Fresh queue per test file; tests await whenIdle() for background work.
+const backgroundCaptureQueue = createBackgroundCaptureQueue(3, () => {});
 function loadHook<T>(name: string, overrides: Record<string, unknown> = {}): T {
   const { code } = require("@babel/core").transformSync(
     readFileSync(
@@ -47,6 +50,7 @@ function loadHook<T>(name: string, overrides: Record<string, unknown> = {}): T {
     },
     "../../services/skia-photo/skiaDataLoader": { deleteTempFileQuietly() {} },
     "../../services/video/nightshotService": { ensureNightshotAvailable() {} },
+    "../../services/capture/backgroundCaptureQueue": { backgroundCaptureQueue },
     ...overrides,
   };
   const exports: Record<string, T> = {};
@@ -83,7 +87,7 @@ function common() {
   };
 }
 
-test("photo rejects rapid duplicate taps and retains busy until processing finishes", async () => {
+test("photo frees the shutter right after the sensor and develops in the background", async () => {
   let finish!: (result: unknown) => void;
   let captures = 0;
   const state = common();
@@ -113,14 +117,15 @@ test("photo rejects rapid duplicate taps and retains busy until processing finis
   });
   const first = action();
   await action();
-  for (let i = 0; i < 5; i++) await Promise.resolve();
-  assert.equal(captures, 1);
-  assert.equal(state.runtimeRef.current.isBusy, true);
-  finish({ photo: { uri: "filtered" }, message: "saved" });
   await first;
+  assert.equal(captures, 1, "duplicate tap during capture is ignored");
   assert.equal(state.runtimeRef.current.isBusy, false);
-  assert.equal(state.runtimeRef.current.lastPhoto?.uri, "filtered");
   assert.equal(state.phases.at(-1), "idle");
+  assert.equal(backgroundCaptureQueue.pending(), 1);
+  finish({ photo: { uri: "filtered" }, message: "saved" });
+  await backgroundCaptureQueue.whenIdle();
+  assert.equal(state.runtimeRef.current.lastPhoto?.uri, "filtered");
+  assert.equal(state.messages.at(-1), "saved");
 });
 
 test("permission denial releases the photo guard without capturing", async () => {
@@ -148,7 +153,7 @@ test("permission denial releases the photo guard without capturing", async () =>
   assert.equal(state.phases.at(-1), "idle");
 });
 
-test("video starts once, stops and stays locked until gallery finishes", async () => {
+test("video starts once, stops and saves in the background", async () => {
   const state = common();
   let finishRecord!: (value: { uri: string }) => void;
   let finishSave!: () => void;
@@ -160,9 +165,9 @@ test("video starts once, stops and stays locked until gallery finishes", async (
         processRecordedVideo: async (
           _uri: string,
           _effect: string,
-          phase: (p: string) => void,
+          phase?: (p: string) => void,
         ) => {
-          phase("saving");
+          phase?.("saving");
           await new Promise<void>((resolve) => {
             finishSave = resolve;
           });
@@ -198,18 +203,19 @@ test("video starts once, stops and stays locked until gallery finishes", async (
   assert.equal(starts, 1);
   assert.equal(state.runtimeRef.current.isRecording, true);
   await action();
-  assert.equal(state.runtimeRef.current.isBusy, true);
-  assert.equal(state.runtimeRef.current.isRecording, false);
-  finishSave();
   await recording;
   assert.equal(state.runtimeRef.current.isBusy, false);
+  assert.equal(state.runtimeRef.current.isRecording, false);
   assert.deepEqual(state.phases, [
     "preparing",
     "recording",
     "finalizing",
-    "saving",
     "idle",
   ]);
+  assert.equal(backgroundCaptureQueue.pending(), 1);
+  finishSave();
+  await backgroundCaptureQueue.whenIdle();
+  assert.deepEqual(state.messages, ["GRABACIÓN SELLADA EN TU GALERÍA"]);
 });
 
 test("failed stop permits retry while recording is still active", async () => {
@@ -287,10 +293,10 @@ test("Nightshot fallback reports the saved original and releases the capture gua
         processRecordedVideo: async (
           _uri: string,
           _effect: string,
-          phase: (p: string) => void,
+          phase?: (p: string) => void,
         ) => {
-          phase("processing");
-          phase("saving");
+          phase?.("processing");
+          phase?.("saving");
           return { filterError: new Error("encoder unavailable") };
         },
       },
@@ -305,13 +311,8 @@ test("Nightshot fallback reports the saved original and releases the capture gua
     requestMicPermission: async () => assert.fail(),
     cameraRef: { current: { recordAsync: async () => ({ uri: "source" }) } },
   })();
-  assert.deepEqual(state.phases, [
-    "preparing",
-    "recording",
-    "processing",
-    "saving",
-    "idle",
-  ]);
+  await backgroundCaptureQueue.whenIdle();
+  assert.deepEqual(state.phases, ["preparing", "recording", "idle"]);
   assert.equal(state.runtimeRef.current.isBusy, false);
   assert.equal(state.runtimeRef.current.isRecording, false);
   assert.equal(
@@ -341,10 +342,38 @@ test("video gallery errors release the guard without announcing a successful sav
     requestMicPermission: async () => assert.fail(),
     cameraRef: { current: { recordAsync: async () => ({ uri: "source" }) } },
   })();
+  await backgroundCaptureQueue.whenIdle();
   assert.equal(state.runtimeRef.current.isBusy, false);
   assert.equal(state.runtimeRef.current.isRecording, false);
   assert.equal(state.phases.at(-1), "idle");
   assert.deepEqual(state.messages, [
     "LA GRABACIÓN SE PERDIÓ EN LA NIEBLA: INTÉNTALO DE NUEVO",
   ]);
+});
+
+test("saturated queue keeps the shutter busy until a slot frees up", async () => {
+  const queue = createBackgroundCaptureQueue(1, () => {});
+  const order: string[] = [];
+  let release!: () => void;
+  const first = queue.run(
+    () =>
+      new Promise<void>((resolve) => {
+        release = resolve;
+      }),
+  );
+  assert.equal(queue.isSaturated(), true);
+  const second = queue.run(async () => {
+    order.push("second");
+  });
+  assert.equal(queue.pending(), 2);
+  order.push("before-release");
+  while (!release) await Promise.resolve();
+  release();
+  await Promise.all([first, second]);
+  assert.deepEqual(order, ["before-release", "second"]);
+  assert.equal(queue.pending(), 0);
+  await queue.run(async () => {
+    throw new Error("swallowed");
+  });
+  assert.equal(queue.pending(), 0);
 });

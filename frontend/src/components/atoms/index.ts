@@ -19,3 +19,4 @@ export { FocusBloodSvg } from "./FocusBloodSvg";
 export { FocusEyeSvg, type FocusEyeSvgProps } from "./FocusEyeSvg";
 export { BloodTearsSvg } from "./BloodTearsSvg";
 export { RedAuraSvg, type RedAuraSvgProps } from "./RedAuraSvg";
+export { CornerMarks, type CornerMarksProps } from "./CornerMarks";

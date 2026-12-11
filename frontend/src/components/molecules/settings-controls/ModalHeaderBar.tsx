@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Box, Btn, Paragraph, Title } from "../../atoms";
+import { Box, Btn, CornerMarks, Paragraph, Title } from "../../atoms";
 
 export interface ModalHeaderBarProps {
   readonly title: string;
@@ -26,8 +26,9 @@ function ModalHeaderBarImpl({
       <Btn
         onPress={onClose}
         accessibilityLabel="Cerrar ventana"
-        className="w-[30px] h-[30px] rounded-[3px] bg-[#ff1e1e]/15 border border-[#ff3232]/40 items-center justify-center"
+        className="w-[36px] h-[36px] bg-[#ff1e1e]/15 items-center justify-center"
       >
+        <CornerMarks active size={7} />
         <Paragraph className="text-[#ffdada] text-[13px] font-bold">
           ✕
         </Paragraph>

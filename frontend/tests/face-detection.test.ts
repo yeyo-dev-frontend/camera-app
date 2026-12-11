@@ -435,3 +435,112 @@ test("failed face texture and eye rendering always restore the canvas transform"
     paint.dispose();
   }
 });
+
+test("face motion extrapolation keeps the mask on a moving face and stays bounded", async () => {
+  const {
+    estimateFaceMotion,
+    extrapolateFace,
+    resolveDetectionAlpha,
+    STILL_FACE_MOTION,
+  } = await import("../src/services/face-detection/faceLandmarkSmoother.ts");
+  const base = normalizeMlKitFace(createSampleMlKitFace());
+  assert.ok(base);
+  const moved: DetectedFaceLandmarks = {
+    ...base,
+    bounds: { ...base.bounds, x: base.bounds.x + 0.05 },
+    leftEye: { ...base.leftEye, x: base.leftEye.x + 0.05 },
+    rightEye: { ...base.rightEye, x: base.rightEye.x + 0.05 },
+    mouth: { ...base.mouth, x: base.mouth.x + 0.05 },
+  };
+  // 0.05 in 100 ms → ~0.0005 per ms, blended 60 % with a still history.
+  const motion = estimateFaceMotion(base, moved, 100, STILL_FACE_MOTION);
+  assert.ok(Math.abs(motion.vx - 0.0003) < 1e-9);
+  assert.equal(motion.vy, 0);
+
+  const ahead = extrapolateFace(moved, motion, 50);
+  assert.ok(Math.abs(ahead.leftEye.x - (moved.leftEye.x + 0.015)) < 1e-9);
+  assert.ok(Math.abs(ahead.mouth.x - (moved.mouth.x + 0.015)) < 1e-9);
+  assert.equal(ahead.leftEye.y, moved.leftEye.y);
+
+  // Extrapolation is capped, and a still face is returned untouched.
+  const far = extrapolateFace(moved, motion, 10_000);
+  assert.ok(far.leftEye.x - moved.leftEye.x <= 0.0003 * 110 + 1e-9);
+  assert.equal(extrapolateFace(moved, STILL_FACE_MOTION, 80), moved);
+  // Long gaps between detections never produce a velocity.
+  assert.deepEqual(
+    estimateFaceMotion(base, moved, 900, STILL_FACE_MOTION),
+    STILL_FACE_MOTION,
+  );
+
+  // Still faces blend gently, fast ones almost snap, first detection snaps.
+  assert.equal(resolveDetectionAlpha(null, base), 1);
+  assert.equal(resolveDetectionAlpha(base, base), 0.45);
+  const jump = { ...base, bounds: { ...base.bounds, x: base.bounds.x + 0.2 } };
+  assert.equal(resolveDetectionAlpha(base, jump), 0.9);
+});
+
+test("every mask (including demon, skull and faceless) warps and draws on a face", async () => {
+  const { loadSkiaModule, Skia } = await import("./helpers/skiaTestLoader.ts");
+  const renderer = loadSkiaModule<{
+    drawFaceHorrorEffect: (...args: unknown[]) => void;
+  }>(
+    new URL(
+      "../src/services/face-detection/faceHorrorRenderer.ts",
+      import.meta.url,
+    ),
+  ).exports;
+  const shader = loadSkiaModule<{
+    drawHorrorWarpedBaseImage: (...args: unknown[]) => boolean;
+  }>(
+    new URL(
+      "../src/services/face-detection/faceHorrorShader.ts",
+      import.meta.url,
+    ),
+  ).exports;
+  const { FACE_EFFECT_OPTIONS, getFaceEffectLabel } =
+    await import("../src/utils/faceEffectLabels.ts");
+  const face = normalizeMlKitFace(createSampleMlKitFace());
+  assert.ok(face);
+  const W = 120;
+  const H = 160;
+  const src = Skia.Surface.Make(W, H)!;
+  const p = Skia.Paint();
+  p.setColor(Skia.Color("#b08870"));
+  src.getCanvas().drawRect(Skia.XYWHRect(0, 0, W, H), p);
+  const image = src.makeImageSnapshot();
+  const modes = FACE_EFFECT_OPTIONS.map((o) => o.mode).filter(
+    (m) => m !== "off",
+  );
+  assert.deepEqual(modes, [
+    "possessed",
+    "smile",
+    "wraith",
+    "demon",
+    "skull",
+    "faceless",
+  ]);
+  for (const mode of modes) {
+    assert.ok(getFaceEffectLabel(mode), `label for ${mode}`);
+    const out = Skia.Surface.Make(W, H)!;
+    const canvas = out.getCanvas();
+    const drawn = shader.drawHorrorWarpedBaseImage(
+      canvas,
+      Skia.Paint(),
+      Skia.XYWHRect(0, 0, W, H),
+      image,
+      W,
+      H,
+      W,
+      H,
+      null,
+      face,
+      mode,
+      0.3,
+    );
+    assert.equal(drawn, true, `warp for ${mode}`);
+    renderer.drawFaceHorrorEffect(canvas, face, mode, W, H, {
+      phase: 0.3,
+      textures: null,
+    });
+  }
+});

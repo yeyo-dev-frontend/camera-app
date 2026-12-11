@@ -2,7 +2,7 @@ import React from "react";
 
 import { GLOW_SHADOWS } from "../../../constants/shadows";
 import type { CapturedPhotoInfo } from "../../../types/camera";
-import { Box, Btn, Img, Paragraph } from "../../atoms";
+import { Box, Btn, CornerMarks, Img, Paragraph } from "../../atoms";
 
 export interface LastPhotoThumbProps {
   readonly lastPhoto: CapturedPhotoInfo | null;
@@ -23,7 +23,7 @@ function LastPhotoThumbImpl({
       onPress={onOpenPhotoPreview}
       accessibilityLabel="Ver última foto capturada"
       style={GLOW_SHADOWS.thumb}
-      className="w-[48px] h-[60px] rounded-[2px] overflow-hidden bg-obsidian-950 border border-crimson-500/75"
+      className="w-[48px] h-[60px] overflow-hidden bg-obsidian-950"
     >
       <Img
         source={{ uri: lastPhoto.uri }}
@@ -38,6 +38,7 @@ function LastPhotoThumbImpl({
           EVIDENCIA
         </Paragraph>
       </Box>
+      <CornerMarks active fourCorners size={8} />
     </Btn>
   );
 }

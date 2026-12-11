@@ -8,7 +8,7 @@ import {
   ZOOM_PRESETS,
   ZOOM_STEP,
 } from "../../../utils/cameraHardwareControls";
-import { Btn, Paragraph } from "../../atoms";
+import { Btn, CornerMarks, Paragraph } from "../../atoms";
 import { OpticsPopoverContainer } from "./OpticsPopoverContainer";
 
 export interface ZoomControlPanelProps {
@@ -38,8 +38,9 @@ function ZoomControlPanelImpl({
         disabled={disabled || zoom <= MIN_ZOOM_FACTOR}
         onPress={handleDecrease}
         accessibilityLabel="Alejar zoom"
-        className="w-7 h-7 rounded-[2px] bg-obsidian-800 border border-white/15 items-center justify-center"
+        className="w-8 h-8 bg-black/40 items-center justify-center"
       >
+        <CornerMarks size={6} />
         <Paragraph className="text-bone-100 text-sm font-bold">−</Paragraph>
       </Btn>
       {ZOOM_PRESETS.map((preset) => {
@@ -51,12 +52,11 @@ function ZoomControlPanelImpl({
             onPress={() => onSelectZoom(preset)}
             accessibilityLabel={`Zoom ${preset}x`}
             accessibilityState={{ selected: active, disabled }}
-            className={`px-2 py-1 rounded-[2px] border ${
-              active
-                ? "bg-[#8c0e0e]/75 border-crimson-500"
-                : "bg-obsidian-800 border-white/10"
+            className={`px-2 py-1.5 ${
+              active ? "bg-[#5a080e]/55" : "bg-black/40"
             }`}
           >
+            <CornerMarks active={active} size={6} />
             <Paragraph
               style={MONO_FONT_STYLE}
               className={`text-[9.5px] font-bold ${
@@ -72,8 +72,9 @@ function ZoomControlPanelImpl({
         disabled={disabled || zoom >= MAX_ZOOM_FACTOR}
         onPress={handleIncrease}
         accessibilityLabel="Acercar zoom"
-        className="w-7 h-7 rounded-[2px] bg-obsidian-800 border border-white/15 items-center justify-center"
+        className="w-8 h-8 bg-black/40 items-center justify-center"
       >
+        <CornerMarks size={6} />
         <Paragraph className="text-bone-100 text-sm font-bold">+</Paragraph>
       </Btn>
     </OpticsPopoverContainer>

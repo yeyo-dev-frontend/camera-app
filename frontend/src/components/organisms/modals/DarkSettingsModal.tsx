@@ -13,7 +13,7 @@ import {
 } from "../../../constants/theme";
 import type { PhotoQuality, SceneProfile } from "../../../types/camera";
 import type { FilterCollectionKey } from "../../../types/filters";
-import { Box, Paragraph, PressArea } from "../../atoms";
+import { Box, CornerMarks, Paragraph, PressArea } from "../../atoms";
 import { ModalHeaderBar } from "../../molecules/settings-controls/ModalHeaderBar";
 import { SceneProfileSelector } from "../../molecules/settings-controls/SceneProfileSelector";
 import { SegmentedOptionRow } from "../../molecules/settings-controls/SegmentedOptionRow";
@@ -87,7 +87,7 @@ function DarkSettingsModalImpl({
         />
         <Box
           style={GLOW_SHADOWS.sheet}
-          className="w-full max-w-[365px] rounded-[4px] border border-[#dc1c1c]/65 overflow-hidden"
+          className="w-full max-w-[365px] overflow-hidden"
         >
           <LinearGradient
             colors={["#130709", "#08070a", "#050506"]}
@@ -146,6 +146,7 @@ function DarkSettingsModalImpl({
               />
             </ScrollView>
           </LinearGradient>
+          <CornerMarks active fourCorners size={16} thickness={2} />
         </Box>
       </Box>
     </Modal>

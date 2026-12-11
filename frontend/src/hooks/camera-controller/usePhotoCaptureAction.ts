@@ -5,6 +5,7 @@ import {
   MODE_SWITCH_DELAY_MS,
   PHOTO_QUALITY_CONFIG,
 } from "../../constants/theme";
+import { backgroundCaptureQueue } from "../../services/capture/backgroundCaptureQueue";
 import { measureCaptureStage } from "../../services/captureTiming";
 import { hapticsService } from "../../services/haptics/hapticsService";
 import { ensureGalleryWriteAccess } from "../../services/media-library/mediaLibraryService";
@@ -66,7 +67,6 @@ export function usePhotoCaptureAction({
       showParanormalOverlay = true,
       timerSeconds = 0,
       photoQuality = "high",
-      lastPhoto,
     } = runtimeRef.current;
     if (!cameraRef.current || isRecording || isBusy) return;
     runtimeRef.current.isBusy = true;
@@ -99,23 +99,39 @@ export function usePhotoCaptureAction({
       );
       if (!photo?.uri) return;
 
-      const result = await processCapturedPhoto(
-        photo,
-        {
-          filterId: activeFilterId,
-          intensity: filterIntensity,
-          faceEffect,
-          showParanormalOverlay,
-          photoQuality,
-        },
-        setCapturePhase,
-      );
-      if (lastPhoto?.uri && lastPhoto.uri !== result.photo.uri) {
-        deleteTempFileQuietly(lastPhoto.uri);
+      const develop = async (onPhase?: (phase: CapturePhase) => void) => {
+        try {
+          const result = await processCapturedPhoto(
+            photo,
+            {
+              filterId: activeFilterId,
+              intensity: filterIntensity,
+              faceEffect,
+              showParanormalOverlay,
+              photoQuality,
+            },
+            onPhase ?? (() => {}),
+          );
+          // Read the latest thumb at completion: earlier jobs may have replaced it.
+          const previous = runtimeRef.current.lastPhoto;
+          if (previous?.uri && previous.uri !== result.photo.uri) {
+            deleteTempFileQuietly(previous.uri);
+          }
+          setLastPhoto(result.photo);
+          runtimeRef.current.lastPhoto = result.photo;
+          showToast(result.message);
+        } catch (error) {
+          console.error("Error al revelar la foto:", error);
+          showToast("EL ESPÍRITU ESCAPÓ: INTÉNTALO DE NUEVO");
+        }
+      };
+      // Free the shutter immediately; the curse is developed in the background
+      // unless too many shots are already waiting (protects RAM and heat).
+      if (backgroundCaptureQueue.isSaturated()) {
+        await backgroundCaptureQueue.run(() => develop(setCapturePhase));
+      } else {
+        void backgroundCaptureQueue.run(() => develop());
       }
-      setLastPhoto(result.photo);
-      runtimeRef.current.lastPhoto = result.photo;
-      showToast(result.message);
     } catch (error) {
       console.error("Error al tomar la foto:", error);
       showToast("EL ESPÍRITU ESCAPÓ: INTÉNTALO DE NUEVO");

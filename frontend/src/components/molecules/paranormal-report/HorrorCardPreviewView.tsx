@@ -1,7 +1,7 @@
 import React from "react";
 
 import { MONO_FONT_STYLE } from "../../../constants/shadows";
-import { Box, Btn, Img, Paragraph } from "../../atoms";
+import { Box, Btn, CornerMarks, Img, Paragraph } from "../../atoms";
 import { BloodButton } from "../blood-button/BloodButton";
 
 export interface HorrorCardPreviewViewProps {
@@ -37,8 +37,9 @@ function HorrorCardPreviewViewImpl({
           disabled={sharing}
           onPress={onShare}
           accessibilityLabel="Compartir tarjeta de horror con texto"
-          className="w-full py-2.5 px-4 rounded-[3px] border border-crimson-500 bg-[#2a060b] items-center justify-center"
+          className="w-full py-2.5 px-4 bg-[#2a060b] items-center justify-center"
         >
+          <CornerMarks active />
           <Paragraph
             style={MONO_FONT_STYLE}
             className="text-[#fff3ec] text-[10px] font-bold tracking-[1.4px]"
@@ -52,8 +53,9 @@ function HorrorCardPreviewViewImpl({
             onPress={onBack}
             disabled={sharing || saving}
             accessibilityLabel="Volver al reporte"
-            className="flex-1 py-2 px-3 rounded-[3px] border border-white/15 bg-obsidian-900 items-center"
+            className="flex-1 py-2 px-3 bg-obsidian-900 items-center"
           >
+            <CornerMarks />
             <Paragraph
               style={MONO_FONT_STYLE}
               className="text-[#a1a1aa] text-[9.5px] font-bold tracking-[1.1px]"
@@ -65,8 +67,9 @@ function HorrorCardPreviewViewImpl({
             onPress={onSave}
             disabled={sharing || saving}
             accessibilityLabel="Guardar tarjeta en galería"
-            className="flex-1 py-2 px-3 rounded-[3px] border border-crimson-500/45 bg-[#160508] items-center"
+            className="flex-1 py-2 px-3 bg-[#160508] items-center"
           >
+            <CornerMarks active />
             <Paragraph
               style={MONO_FONT_STYLE}
               className="text-[#fecaca] text-[9.5px] font-bold tracking-[1.1px]"

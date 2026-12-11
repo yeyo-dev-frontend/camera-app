@@ -1,7 +1,7 @@
 import React, { useCallback } from "react";
 
 import { TEXT_GLOW_SHADOW } from "../../../constants/shadows";
-import { Box, Btn, Paragraph } from "../../atoms";
+import { Box, Btn, CornerMarks, Paragraph } from "../../atoms";
 
 export interface IntensityStepperProps {
   readonly intensity: number;
@@ -26,7 +26,8 @@ function IntensityStepperImpl({
   }, [intensity, onChangeIntensity]);
 
   return (
-    <Box className="flex-row items-center bg-[#080204]/80 border border-white/15 rounded-[3px] px-1 mt-0.5">
+    <Box className="flex-row items-center bg-[#080204]/60 px-1 mt-0.5">
+      <CornerMarks size={7} />
       <Btn
         accessibilityLabel="Reducir intensidad"
         accessibilityState={{ disabled: decDisabled }}

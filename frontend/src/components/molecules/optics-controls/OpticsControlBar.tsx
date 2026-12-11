@@ -7,7 +7,14 @@ import {
   formatZoomLabel,
 } from "../../../utils/cameraHardwareControls";
 import { formatFaceEffectBadge } from "../../../utils/faceEffectLabels";
-import { Box, Btn, IconBrightness, IconFaceScan, Paragraph } from "../../atoms";
+import {
+  Box,
+  Btn,
+  CornerMarks,
+  IconBrightness,
+  IconFaceScan,
+  Paragraph,
+} from "../../atoms";
 import { BrightnessControlPanel } from "./BrightnessControlPanel";
 import { FaceEffectPanel } from "./FaceEffectPanel";
 import { ZoomControlPanel } from "./ZoomControlPanel";
@@ -60,6 +67,7 @@ function OpticsControlBarImpl({
 
   const handleSelectFaceMode = useCallback(
     (mode: FaceEffectMode) => {
+      // Hide the strip after a pick so it never covers the face.
       onSelectFaceEffect?.(mode);
       setOpenPanel(null);
     },
@@ -91,8 +99,9 @@ function OpticsControlBarImpl({
             disabled={disabled}
             onPress={handleReset}
             accessibilityLabel="Restablecer zoom, brillo y efecto facial"
-            className="min-h-[44px] px-3 rounded-[3px] bg-[#080102]/90 border border-white/20 items-center justify-center"
+            className="min-h-[44px] px-3 bg-black/40 items-center justify-center"
           >
+            <CornerMarks />
             <Paragraph
               style={MONO_FONT_STYLE}
               className="text-[#d4d4d8] text-[10px] font-bold"
@@ -108,12 +117,11 @@ function OpticsControlBarImpl({
             onPress={toggleFacePanel}
             accessibilityLabel={`Efecto de rostro ${formatFaceEffectBadge(faceEffect)}`}
             accessibilityState={{ selected: activePanel === "face", disabled }}
-            className={`min-h-[44px] px-3 rounded-[3px] border flex-row items-center gap-1.5 ${
-              faceModified
-                ? "bg-[#3d060b]/92 border-crimson-500"
-                : "bg-[#080102]/85 border-white/20"
+            className={`min-h-[44px] px-3 flex-row items-center gap-1.5 ${
+              faceModified ? "bg-[#5a080e]/55" : "bg-black/40"
             }`}
           >
+            <CornerMarks active={faceModified} />
             <IconFaceScan
               size={14}
               color={faceModified ? "#ff5c6c" : "#c8c8d0"}
@@ -137,12 +145,11 @@ function OpticsControlBarImpl({
           onPress={toggleZoomPanel}
           accessibilityLabel={`Zoom ${formatZoomLabel(zoom)}`}
           accessibilityState={{ selected: activePanel === "zoom", disabled }}
-          className={`min-h-[44px] px-3 rounded-[3px] border items-center justify-center ${
-            zoomModified
-              ? "bg-[#3d060b]/92 border-crimson-500"
-              : "bg-[#080102]/85 border-white/20"
+          className={`min-h-[44px] px-3 items-center justify-center ${
+            zoomModified ? "bg-[#5a080e]/55" : "bg-black/40"
           }`}
         >
+          <CornerMarks active={zoomModified} />
           <Paragraph
             style={MONO_FONT_STYLE}
             className={`text-[11px] font-bold tracking-[0.9px] ${
@@ -161,12 +168,11 @@ function OpticsControlBarImpl({
             selected: activePanel === "brightness",
             disabled,
           }}
-          className={`min-h-[44px] px-3 rounded-[3px] border flex-row items-center gap-1 ${
-            brightnessModified
-              ? "bg-[#3d060b]/92 border-crimson-500"
-              : "bg-[#080102]/85 border-white/20"
+          className={`min-h-[44px] px-3 flex-row items-center gap-1 ${
+            brightnessModified ? "bg-[#5a080e]/55" : "bg-black/40"
           }`}
         >
+          <CornerMarks active={brightnessModified} />
           <IconBrightness
             size={13}
             color={brightnessModified ? "#ffb4a8" : "#c8c8d0"}

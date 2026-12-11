@@ -14,7 +14,7 @@ const faceTexturePromises: Partial<
   Record<ActiveFaceMode, Promise<SkImage | null> | null>
 > = {};
 
-const FACE_TEXTURE_MODULES: Record<ActiveFaceMode, number> = {
+const FACE_TEXTURE_MODULES: Partial<Record<ActiveFaceMode, number>> = {
   possessed: HORROR_ASSETS.facePossessed as number,
   smile: HORROR_ASSETS.faceSmile as number,
   wraith: HORROR_ASSETS.faceWraith as number,
@@ -65,9 +65,12 @@ export async function getGhostHandprintSkImage(): Promise<SkImage | null> {
 export async function getHorrorFaceTextureSkImage(
   mode: ActiveFaceMode,
 ): Promise<SkImage | null> {
+  const moduleId = FACE_TEXTURE_MODULES[mode];
+  // Procedural masks (demon, skull, faceless) have no texture to load.
+  if (moduleId === undefined) return null;
   if (cachedFaceTextures[mode]) return cachedFaceTextures[mode] ?? null;
   if (faceTexturePromises[mode]) return faceTexturePromises[mode] ?? null;
-  const promise = loadBundledSkImage(FACE_TEXTURE_MODULES[mode]).then((img) => {
+  const promise = loadBundledSkImage(moduleId).then((img) => {
     cachedFaceTextures[mode] = img;
     faceTexturePromises[mode] = null;
     return img;

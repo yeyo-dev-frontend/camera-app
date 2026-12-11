@@ -36,7 +36,10 @@ half4 main(float2 xy) {
     float2 cR = fNorm - float2(0.56, 0.22);
     float cheekL = exp(-dot(cL, cL) * 9.0);
     float cheekR = exp(-dot(cR, cR) * 9.0);
-    float2 pinchLocal = float2((cheekL - cheekR) * safeRadii.x * -0.095, 0.0);
+    float2 pinchLocal = float2((cheekL - cheekR) * safeRadii.x * -0.13, 0.0);
+    // Possessed twitch: a sharp sideways jerk for a few frames every cycle.
+    float twitch = step(0.93, fract(phase * 3.0)) * sin(phase * 180.0);
+    pinchLocal.x += twitch * faceMask * safeRadii.x * 0.035;
     p += toWorld(pinchLocal);
 
     if (mouthOpen > 0.08) {
@@ -56,13 +59,13 @@ half4 main(float2 xy) {
     float rL = length(dL) / eyeZone;
     if (rL < 1.0) {
       float bulge = (1.0 - rL * rL);
-      p -= dL * bulge * 0.21;
+      p -= dL * bulge * 0.28;
     }
     float2 dR = xy - rightEye;
     float rR = length(dR) / eyeZone;
     if (rR < 1.0) {
       float bulge = (1.0 - rR * rR);
-      p -= dR * bulge * 0.21;
+      p -= dR * bulge * 0.28;
     }
 
     // Pull mouth corners smoothly upward and outward into a haunting forced grin
@@ -73,13 +76,13 @@ half4 main(float2 xy) {
     float wR = exp(-dot(cornerR, cornerR) * 8.2);
     float2 grinLocal = float2(
       (wL - wR) * safeRadii.x * 0.095,
-      (wL + wR) * safeRadii.y * 0.115
+      (wL + wR) * safeRadii.y * 0.16
     );
     float2 jawScaled = mLocal * float2(1.65, 1.2);
     float jawPull = exp(-dot(jawScaled, jawScaled) * 5.8) * mouthOpen;
     grinLocal.y -= jawPull * safeRadii.y * 0.21;
     p += toWorld(grinLocal);
-  } else if (mode >= 2.5) {
+  } else if (mode >= 2.5 && mode < 3.5) {
     // ESPECTRO (The Grudge / Insidious): eerie downward spectral drag + skeletal cheeks
     float2 dL = toLocal(xy, leftEye) / safeRadii;
     float2 dR = toLocal(xy, rightEye) / safeRadii;
@@ -89,13 +92,60 @@ half4 main(float2 xy) {
     float wave = sin(fNorm.y * 11.0 + phase * 6.28318) * 0.011;
     float2 dragLocal = float2(
       wave * faceMask * safeRadii.x,
-      -melt * safeRadii.y * 0.13
+      -melt * safeRadii.y * 0.18
     );
     p += toWorld(dragLocal);
+  } else if (mode >= 3.5 && mode < 4.5) {
+    // DEMONIO: furious lowered brows + sharp sunken cheeks
+    float2 bL = fNorm - float2(-0.34, -0.34);
+    float2 bR = fNorm - float2(0.34, -0.34);
+    float brow = exp(-dot(bL, bL) * 14.0) + exp(-dot(bR, bR) * 14.0);
+    float inner = exp(-dot(fNorm - float2(0.0, -0.3), fNorm - float2(0.0, -0.3)) * 18.0);
+    float2 cL = fNorm - float2(-0.58, 0.25);
+    float2 cR = fNorm - float2(0.58, 0.25);
+    float cheek = exp(-dot(cL, cL) * 9.0) - exp(-dot(cR, cR) * 9.0);
+    float2 demonLocal = float2(
+      cheek * safeRadii.x * -0.15,
+      -(brow * 0.07 + inner * 0.1) * safeRadii.y
+    );
+    p += toWorld(demonLocal);
+  } else if (mode >= 4.5 && mode < 5.5) {
+    // CALAVERA: hollow cheeks and a narrow, bony jaw
+    float2 cL = fNorm - float2(-0.55, 0.3);
+    float2 cR = fNorm - float2(0.55, 0.3);
+    float cheek = exp(-dot(cL, cL) * 8.0) - exp(-dot(cR, cR) * 8.0);
+    float jaw = smoothstep(0.35, 0.95, fNorm.y) * faceMask;
+    float2 skullLocal = float2(
+      cheek * safeRadii.x * -0.17 + fLocal.x * jaw * 0.16,
+      0.0
+    );
+    p += toWorld(skullLocal);
+  } else if (mode >= 5.5) {
+    // SIN ROSTRO: eyes and mouth are filled with the skin around them
+    float eyeZone = max(eyeRadius * 2.3, 1.0);
+    float2 lift = toWorld(float2(0.0, -eyeZone * 1.25));
+    float wL = exp(-dot(xy - leftEye, xy - leftEye) / (eyeZone * eyeZone) * 2.2);
+    float wR = exp(-dot(xy - rightEye, xy - rightEye) / (eyeZone * eyeZone) * 2.2);
+    float2 mLocal = toLocal(xy, mouth) / safeRadii;
+    float2 mScaled = mLocal * float2(1.7, 3.2);
+    float wM = exp(-dot(mScaled, mScaled) * 3.0);
+    float side = clamp(mLocal.x * 5.0, -1.0, 1.0);
+    float2 cheekShift = toWorld(float2(side * safeRadii.x * 0.42, -safeRadii.y * 0.05));
+    p += lift * min(1.0, wL + wR) + cheekShift * wM;
   }
 
   p = clamp(p, float2(0.5), resolution - float2(0.5));
   half4 col = image.eval(p);
+  if (mode >= 5.5) {
+    // Soften the patched skin so no feature edges survive.
+    float r = max(eyeRadius * 0.35, 1.0);
+    half4 blur = col * half(0.36);
+    blur += image.eval(clamp(p + float2(r, 0.0), float2(0.5), resolution - float2(0.5))) * half(0.16);
+    blur += image.eval(clamp(p - float2(r, 0.0), float2(0.5), resolution - float2(0.5))) * half(0.16);
+    blur += image.eval(clamp(p + float2(0.0, r), float2(0.5), resolution - float2(0.5))) * half(0.16);
+    blur += image.eval(clamp(p - float2(0.0, r), float2(0.5), resolution - float2(0.5))) * half(0.16);
+    col = mix(col, blur, half(faceMask));
+  }
 
   half lum = dot(col.rgb, half3(0.299, 0.587, 0.114));
   float bgDarken = mix(0.62, 1.0, smoothstep(2.15, 0.85, fDist));
@@ -110,11 +160,27 @@ half4 main(float2 xy) {
     half3 cold = mix(col.rgb, half3(lum * 0.86, lum * 0.94, lum * 0.98), half(faceMask * 0.52));
     cold = (cold - half3(0.5)) * half(1.0 + faceMask * 0.24) + half3(0.5);
     col.rgb = clamp(cold, half3(0.0), half3(1.0)) * half(bgDarken * 0.94);
-  } else if (mode >= 2.5) {
+  } else if (mode >= 2.5 && mode < 3.5) {
     // Deathly pale moonlight ash tone + dark haunted surround
     half3 wraith = mix(col.rgb, half3(lum * 0.84, lum * 0.95, lum * 1.05), half(faceMask * 0.78));
     wraith = mix(wraith, wraith * wraith * half(1.42), half(faceMask * 0.34));
     col.rgb = clamp(wraith, half3(0.0), half3(1.0)) * half(mix(0.48, 1.0, smoothstep(1.95, 0.78, fDist)));
+  } else if (mode >= 3.5 && mode < 4.5) {
+    // Infernal red skin, crushed blacks, burning surround
+    half3 demon = mix(col.rgb, half3(lum * 1.32, lum * 0.34, lum * 0.22), half(faceMask * 0.74));
+    demon = (demon - half3(0.45)) * half(1.0 + faceMask * 0.35) + half3(0.45);
+    half3 ember = half3(0.2, 0.02, 0.0) * half((1.0 - faceMask) * 0.35);
+    col.rgb = clamp(demon * half(bgDarken * 0.9) + ember, half3(0.0), half3(1.0));
+  } else if (mode >= 4.5 && mode < 5.5) {
+    // Bleached bone with deep shadows
+    half3 bone = mix(col.rgb, half3(lum * 1.08, lum * 1.03, lum * 0.9), half(faceMask * 0.88));
+    bone = pow(max(bone, half3(0.001)), half3(1.0 + faceMask * 0.55));
+    bone = (bone - half3(0.5)) * half(1.0 + faceMask * 0.45) + half3(0.5);
+    col.rgb = clamp(bone, half3(0.0), half3(1.0)) * half(mix(0.4, 1.0, smoothstep(1.9, 0.8, fDist)));
+  } else if (mode >= 5.5) {
+    // Waxy, bloodless skin in a dim room
+    half3 wax = mix(col.rgb, half3(lum * 1.02, lum * 0.97, lum * 0.93), half(faceMask * 0.6));
+    col.rgb = clamp(wax, half3(0.0), half3(1.0)) * half(bgDarken * 0.92);
   }
 
   return col;

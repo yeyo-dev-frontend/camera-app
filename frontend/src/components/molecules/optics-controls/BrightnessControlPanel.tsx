@@ -7,7 +7,7 @@ import {
   MAX_EXPOSURE_BIAS,
   MIN_EXPOSURE_BIAS,
 } from "../../../utils/cameraHardwareControls";
-import { Btn, Paragraph } from "../../atoms";
+import { Btn, CornerMarks, Paragraph } from "../../atoms";
 import { OpticsPopoverContainer } from "./OpticsPopoverContainer";
 
 export interface BrightnessControlPanelProps {
@@ -41,8 +41,9 @@ function BrightnessControlPanelImpl({
         disabled={disabled || exposureBias <= MIN_EXPOSURE_BIAS}
         onPress={handleDecrease}
         accessibilityLabel="Bajar brillo"
-        className="w-7 h-7 rounded-[2px] bg-obsidian-800 border border-white/15 items-center justify-center"
+        className="w-8 h-8 bg-black/40 items-center justify-center"
       >
+        <CornerMarks size={6} />
         <Paragraph className="text-bone-100 text-sm font-bold">−</Paragraph>
       </Btn>
       {BRIGHTNESS_PRESET_OPTIONS.map((option) => {
@@ -57,12 +58,11 @@ function BrightnessControlPanelImpl({
             onPress={() => onSelectExposureBias(option.value)}
             accessibilityLabel={`Brillo ${option.label}`}
             accessibilityState={{ selected: active, disabled }}
-            className={`px-2 py-1 rounded-[2px] border ${
-              active
-                ? "bg-[#8c0e0e]/75 border-crimson-500"
-                : "bg-obsidian-800 border-white/10"
+            className={`px-2 py-1.5 ${
+              active ? "bg-[#5a080e]/55" : "bg-black/40"
             }`}
           >
+            <CornerMarks active={active} size={6} />
             <Paragraph
               style={MONO_FONT_STYLE}
               className={`text-[9.5px] font-bold tracking-[0.6px] ${
@@ -78,8 +78,9 @@ function BrightnessControlPanelImpl({
         disabled={disabled || exposureBias >= MAX_EXPOSURE_BIAS}
         onPress={handleIncrease}
         accessibilityLabel="Subir brillo"
-        className="w-7 h-7 rounded-[2px] bg-obsidian-800 border border-white/15 items-center justify-center"
+        className="w-8 h-8 bg-black/40 items-center justify-center"
       >
+        <CornerMarks size={6} />
         <Paragraph className="text-bone-100 text-sm font-bold">+</Paragraph>
       </Btn>
     </OpticsPopoverContainer>
