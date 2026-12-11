@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 
 import { GLOW_SHADOWS, MONO_FONT_STYLE } from "../../../constants/shadows";
-import { Paragraph } from "../../atoms";
+import { CornerMarks, Paragraph } from "../../atoms";
 import { BloodButton } from "../blood-button/BloodButton";
 
 export interface TopToggleButtonProps {
@@ -30,12 +30,16 @@ function TopToggleButtonImpl({
       disabled={disabled}
       accessibilityLabel={accessibilityLabel}
       style={GLOW_SHADOWS.control}
-      className={`min-w-[56px] h-12 px-1.5 rounded-[3px] border-[1.5px] items-center justify-center ${
-        active
-          ? "bg-[#3d060b]/95 border-crimson-500"
-          : "bg-[#080102]/95 border-crimson-600"
+      className={`min-w-[56px] h-12 px-1.5 items-center justify-center ${
+        active ? "bg-[#5a080e]/60" : "bg-[#080102]/80"
       } ${disabled ? "opacity-45" : "opacity-100"}`}
     >
+      <CornerMarks
+        active={active}
+        idleColor="#dd2222"
+        size={10}
+        thickness={2}
+      />
       <Ionicons name={icon} size={18} color={active ? "#ff5c6c" : "#d8d8dc"} />
       <Paragraph
         style={MONO_FONT_STYLE}

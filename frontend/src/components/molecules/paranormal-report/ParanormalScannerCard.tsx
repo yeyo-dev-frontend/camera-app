@@ -2,7 +2,7 @@ import React from "react";
 
 import { MONO_FONT_STYLE } from "../../../constants/shadows";
 import type { ParanormalReport } from "../../../types/paranormal";
-import { Box, Btn, Paragraph } from "../../atoms";
+import { Box, Btn, CornerMarks, Paragraph } from "../../atoms";
 import { BloodButton } from "../blood-button/BloodButton";
 import { ScannerPromptPanel } from "./ScannerPromptPanel";
 import { SpectralTelemetryGrid } from "./SpectralTelemetryGrid";
@@ -112,8 +112,9 @@ function ParanormalScannerCardImpl({
               onPress={onPreviewCard}
               accessibilityRole="button"
               accessibilityLabel="Ver tarjeta de horror"
-              className="py-1.5 px-2.5 rounded-[3px] border border-white/15 bg-obsidian-900 items-center"
+              className="py-1.5 px-2.5 bg-obsidian-900 items-center"
             >
+              <CornerMarks />
               <Paragraph
                 style={MONO_FONT_STYLE}
                 className="text-[#d4d4d8] text-[9px] font-bold tracking-[1px]"
@@ -129,8 +130,9 @@ function ParanormalScannerCardImpl({
               onPress={onShare}
               accessibilityRole="button"
               accessibilityLabel="Compartir tarjeta de horror con informe"
-              className="py-1.5 px-3 rounded-[3px] border border-crimson-500/75 bg-[#24060a] items-center"
+              className="py-1.5 px-3 bg-[#24060a] items-center"
             >
+              <CornerMarks active />
               <Paragraph
                 style={MONO_FONT_STYLE}
                 className="text-[#ffe4e4] text-[9px] font-bold tracking-[1.1px]"

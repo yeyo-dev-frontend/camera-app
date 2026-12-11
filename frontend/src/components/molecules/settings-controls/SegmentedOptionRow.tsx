@@ -1,7 +1,7 @@
 import React from "react";
 
 import type { SegmentedOption } from "../../../types/camera";
-import { Box, Btn, Paragraph } from "../../atoms";
+import { Box, Btn, CornerMarks, Paragraph } from "../../atoms";
 
 export interface SegmentedOptionRowProps<T = string | number> {
   readonly title: string;
@@ -21,7 +21,7 @@ function SegmentedOptionRowImpl<T extends string | number>({
       <Paragraph className="text-[#9e9ea8] text-[11px] font-bold tracking-[1.4px] mb-1.5">
         {title}
       </Paragraph>
-      <Box className="flex-row bg-obsidian-800 rounded-[3px] p-[3px] border border-white/[0.08]">
+      <Box className="flex-row bg-obsidian-800 p-[3px]">
         {options.map((opt) => {
           const active = value === opt.key;
           return (
@@ -31,12 +31,11 @@ function SegmentedOptionRowImpl<T extends string | number>({
               accessibilityRole="button"
               accessibilityLabel={`${title} ${opt.label}`}
               accessibilityState={{ selected: active }}
-              className={`flex-1 min-h-[44px] py-[7px] rounded-[3px] items-center justify-center ${
-                active
-                  ? "bg-[#8c0e0e]/50 border border-crimson-500"
-                  : "border border-transparent"
+              className={`flex-1 min-h-[44px] py-[7px] items-center justify-center ${
+                active ? "bg-[#5a080e]/50" : ""
               }`}
             >
+              {active && <CornerMarks active />}
               <Paragraph
                 numberOfLines={1}
                 adjustsFontSizeToFit

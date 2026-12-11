@@ -1,7 +1,7 @@
 import React, { type ReactNode } from "react";
 
 import { GLOW_SHADOWS } from "../../../constants/shadows";
-import { BloodDripsSvg, Box, RedAuraSvg } from "../../atoms";
+import { BloodDripsSvg, Box, CornerMarks, RedAuraSvg } from "../../atoms";
 import { BloodButton } from "../blood-button/BloodButton";
 
 export interface TopActionButtonProps {
@@ -34,10 +34,11 @@ function TopActionButtonImpl({
         disabled={disabled}
         accessibilityLabel={accessibilityLabel}
         style={GLOW_SHADOWS.control}
-        className={`w-12 h-12 rounded-[3px] bg-[#080102]/95 border-[1.5px] border-crimson-600 items-center justify-center ${
+        className={`w-12 h-12 bg-[#080102]/80 items-center justify-center ${
           disabled ? "opacity-45" : "opacity-100"
         }`}
       >
+        <CornerMarks idleColor="#dd2222" size={10} thickness={2} />
         {children}
       </BloodButton>
       <Box className="absolute top-[46px] items-center" pointerEvents="none">

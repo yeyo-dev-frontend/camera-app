@@ -13,7 +13,7 @@ import type {
   VideoEffect,
 } from "../../../types/camera";
 import type { FilterPreset, ResolvedFilter } from "../../../types/filters";
-import { Box } from "../../atoms";
+import { Box, CornerMarks } from "../../atoms";
 import { OpticsControlBar } from "../../molecules/optics-controls/OpticsControlBar";
 import { DarkToastBanner } from "../../molecules/viewfinder-status/DarkToastBanner";
 import { ShutterBlinkOverlay } from "../../molecules/viewfinder-status/ShutterBlinkOverlay";
@@ -97,11 +97,14 @@ function CameraViewfinderImpl(props: CameraViewfinderProps) {
       className="flex-1 mx-[14px] z-[5] items-center justify-center"
       onLayout={handleLayout}
     >
-      <Box
-        className="rounded-[3px] overflow-hidden bg-obsidian-900 border border-[#74000e]/70"
-        style={frameStyle}
-      >
+      <Box className="overflow-hidden bg-obsidian-900" style={frameStyle}>
         <ViewfinderFeed {...props} photoMode={photoMode} active={active} />
+        <CornerMarks
+          fourCorners
+          size={22}
+          thickness={2}
+          idleColor="rgba(255,43,43,0.55)"
+        />
         <OpticsControlBar
           zoom={zoom}
           exposureBias={exposureBias}

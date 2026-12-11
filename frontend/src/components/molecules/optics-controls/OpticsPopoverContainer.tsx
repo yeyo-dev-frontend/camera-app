@@ -1,7 +1,7 @@
 import React, { type ReactNode } from "react";
 
 import { GLOW_SHADOWS, MONO_FONT_STYLE } from "../../../constants/shadows";
-import { Box, Paragraph } from "../../atoms";
+import { Box, CornerMarks, Paragraph } from "../../atoms";
 
 export interface OpticsPopoverContainerProps {
   readonly title: string;
@@ -15,7 +15,7 @@ function OpticsPopoverContainerImpl({
   return (
     <Box
       style={GLOW_SHADOWS.thumb}
-      className="mt-1.5 px-2.5 py-2 rounded-[3px] bg-[#080102]/95 border border-crimson-500/80 items-end gap-1.5"
+      className="mt-1.5 px-2.5 py-2 bg-[#080102]/85 items-end gap-1.5"
     >
       <Paragraph
         style={MONO_FONT_STYLE}
@@ -24,6 +24,7 @@ function OpticsPopoverContainerImpl({
         {title}
       </Paragraph>
       <Box className="flex-row items-center gap-1.5">{children}</Box>
+      <CornerMarks fourCorners active size={10} />
     </Box>
   );
 }
