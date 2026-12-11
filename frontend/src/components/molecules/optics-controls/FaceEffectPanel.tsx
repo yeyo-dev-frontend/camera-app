@@ -24,7 +24,7 @@ function FaceEffectPanelImpl({
   const { width } = useWindowDimensions();
   const stripWidth = Math.min(width - 64, MAX_STRIP_WIDTH);
   return (
-    <OpticsPopoverContainer title="DESLIZA Y ELIGE TU MÁSCARA">
+    <OpticsPopoverContainer title="DESLIZA Y ELIGE TU MÁSCARA" transparent>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -43,7 +43,7 @@ function FaceEffectPanelImpl({
               accessibilityLabel={`Máscara ${opt.label}`}
               accessibilityState={{ selected: active, disabled }}
               className={`h-[40px] px-3 justify-center ${
-                active ? "bg-[#5a080e]/60" : "bg-black/40"
+                active ? "bg-[#5a080e]/60" : "bg-black/25"
               }`}
             >
               <CornerMarks active={active} />

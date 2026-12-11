@@ -30,6 +30,7 @@ function TopActionButtonImpl({
         <RedAuraSvg size={78} intensity={auraIntensity} />
       </Box>
       <BloodButton
+        bloodVisible={false}
         onPress={onPress}
         disabled={disabled}
         accessibilityLabel={accessibilityLabel}

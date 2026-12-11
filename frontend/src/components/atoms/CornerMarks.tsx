@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Animated, Easing, StyleSheet, View } from "react-native";
-import Svg, { Path } from "react-native-svg";
+import Svg, { Circle, Path } from "react-native-svg";
+
+import { RedAuraSvg } from "./RedAuraSvg";
 
 export interface CornerMarksProps {
   /** Lit corners turn to blood and drip; idle corners are faint bone. */
@@ -17,24 +19,23 @@ export interface CornerMarksProps {
 
 type Corner = "tl" | "tr" | "bl" | "br";
 
-const FRESH_BLOOD = "#b5101e";
-const BLOOD_SHINE = "#ff7a85";
+const FRESH_BLOOD = "#dd2222";
 
-// One wobbly drip with a drop at its tip. Drawn hanging from y=0.
-function DripSvg({ length, width }: { length: number; width: number }) {
-  const w = width;
+// Thin hanging drips with a drop at the tip, the same look as the drips
+// under the settings/flip buttons. Drawn hanging from y=0.
+function DripLines({ length }: { length: number }) {
   const l = length;
-  const d = `M0 0 L${w} 0 L${w * 0.82} ${l * 0.55} Q${w * 0.95} ${l * 0.82} ${w * 0.5} ${l} Q${w * 0.05} ${l * 0.82} ${w * 0.18} ${l * 0.55} Z`;
   return (
-    <Svg width={w} height={l} viewBox={`0 0 ${w} ${l}`}>
-      <Path d={d} fill={FRESH_BLOOD} />
+    <Svg width={18} height={l + 3} viewBox={`0 0 18 ${l + 3}`} fill="none">
       <Path
-        d={`M${w * 0.42} ${l * 0.2} L${w * 0.42} ${l * 0.6}`}
-        stroke={BLOOD_SHINE}
-        strokeWidth={0.8}
+        d={`M15 0 L15 ${l} M8 0 L8 ${l * 0.6} M2 0 L2 ${l * 0.3}`}
+        stroke="#990d0d"
+        strokeWidth={1.3}
         strokeLinecap="round"
-        opacity={0.7}
+        opacity={0.8}
       />
+      <Circle cx={15} cy={l + 1} r={1.6} fill="#b31212" opacity={0.85} />
+      <Circle cx={8} cy={l * 0.6 + 1} r={1.2} fill="#8f0b0b" opacity={0.7} />
     </Svg>
   );
 }
@@ -55,8 +56,8 @@ function CornerMarksImpl({
   const color = active
     ? (activeColor ?? (bleed ? FRESH_BLOOD : "#ff2b2b"))
     : idleColor;
-  const stroke = bloody ? thickness + 1.5 : thickness;
-  const arm = bloody ? size + 2 : size;
+  const stroke = bloody ? thickness + 0.5 : thickness;
+  const arm = size;
   const [drip] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
@@ -78,8 +79,7 @@ function CornerMarksImpl({
   const corners: Corner[] = fourCorners
     ? ["tl", "tr", "bl", "br"]
     : ["tl", "br"];
-  const dripLength = Math.max(14, Math.round(arm * 2));
-  const dripWidth = 5;
+  const dripLength = Math.max(12, Math.round(arm * 1.8));
 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
@@ -105,52 +105,52 @@ function CornerMarksImpl({
         );
       })}
       {bloody &&
-        corners.flatMap((corner) => {
+        corners.map((corner) => {
           const top = corner[0] === "t";
           const left = corner[1] === "l";
           const side = left ? "left" : "right";
-          // Main drip runs down the vertical arm; a thinner one falls from
-          // the horizontal arm. Bottom corners drip out below the control.
-          const main = top ? Math.round(dripLength * 0.6) : dripLength;
-          const minor = Math.round(main * 0.55);
-          const drips = [
-            {
-              key: `${corner}-main`,
-              length: main,
-              width: dripWidth,
-              offset: stroke / 2 - dripWidth / 2,
-              top: arm - 1,
-            },
-            {
-              key: `${corner}-minor`,
-              length: minor,
-              width: 4,
-              offset: arm - 4,
-              top: stroke - 1,
-            },
-          ];
-          return drips.map((d) => (
-            <Animated.View
-              key={d.key}
+          const aura = arm * 4;
+          return (
+            <View
+              key={`aura-${corner}`}
               style={[
                 styles.corner,
                 {
-                  [side]: d.offset,
-                  top: top ? d.top : undefined,
-                  bottom: top ? undefined : -d.length + 1,
-                  transformOrigin: "top",
-                  opacity: drip.interpolate({
-                    inputRange: [0, 0.15, 1],
-                    outputRange: [0, 1, 1],
-                  }),
-                  transform: [{ scaleY: drip }],
+                  [side]: -aura / 2 + stroke,
+                  [top ? "top" : "bottom"]: -aura / 2 + stroke,
                 },
               ]}
             >
-              <DripSvg length={d.length} width={d.width} />
-            </Animated.View>
-          ));
+              <RedAuraSvg size={aura} intensity={0.45} />
+            </View>
+          );
         })}
+      {bloody &&
+        corners
+          .filter((corner) => corner[0] === "b")
+          .map((corner) => {
+            const left = corner[1] === "l";
+            return (
+              <Animated.View
+                key={`drip-${corner}`}
+                style={[
+                  styles.corner,
+                  {
+                    [left ? "left" : "right"]: -2,
+                    bottom: -dripLength - 3,
+                    transformOrigin: "top",
+                    transform: [{ scaleX: left ? -1 : 1 }, { scaleY: drip }],
+                    opacity: drip.interpolate({
+                      inputRange: [0, 0.15, 1],
+                      outputRange: [0, 1, 1],
+                    }),
+                  },
+                ]}
+              >
+                <DripLines length={dripLength} />
+              </Animated.View>
+            );
+          })}
     </View>
   );
 }

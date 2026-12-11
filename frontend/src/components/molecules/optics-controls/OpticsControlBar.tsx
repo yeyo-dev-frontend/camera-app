@@ -67,8 +67,9 @@ function OpticsControlBarImpl({
 
   const handleSelectFaceMode = useCallback(
     (mode: FaceEffectMode) => {
-      // Keep the strip open so masks can be tried one after another.
+      // Hide the strip after a pick so it never covers the face.
       onSelectFaceEffect?.(mode);
+      setOpenPanel(null);
     },
     [onSelectFaceEffect],
   );
