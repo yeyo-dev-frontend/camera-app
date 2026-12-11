@@ -60,6 +60,11 @@ export function useNativeFilterWorklet({
       "worklet";
       try {
         const cfg = renderConfig.getBlocking();
+        // Set by the Android frame processor when the phone cannot keep up:
+        // drop the two costliest per-pixel effects from the preview only.
+        const liveFilter = globalThis.__darkLiveLite
+          ? { ...cfg.activeFilter, chromaticShift: 0, grainOpacity: 0 }
+          : cfg.activeFilter;
         render(({ canvas, frameTexture }) => {
           const geo = getFrameGeometry(
             frame.width,
@@ -125,7 +130,7 @@ export function useNativeFilterWorklet({
               dstRect,
               outW,
               outH,
-              filter: cfg.activeFilter,
+              filter: liveFilter,
               source: sourceGeo,
               renderBaseImage:
                 faceToRender && activeEffect !== "off"
