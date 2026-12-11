@@ -6,6 +6,7 @@ import test from "node:test";
 import { saveCapturedPhoto } from "../src/services/photo/saveCapturedPhoto.ts";
 import type { processCapturedPhoto } from "../src/services/photo/processCapturedPhoto.ts";
 import { buildPhotoCaptureFeedback } from "../src/utils/faceEffectLabels.ts";
+import { isLiveFaceFreshEnough } from "../src/utils/liveFaceAge.ts";
 
 const require = createRequire(import.meta.url);
 const { code } = require("@babel/core").transformSync(
@@ -33,6 +34,7 @@ function setup(faceEffectApplied: boolean, fail = false) {
       getFilterById: (id: string) => ({ name: id.toUpperCase() }),
     },
     "../../utils/faceEffectLabels": { buildPhotoCaptureFeedback },
+    "../../utils/liveFaceAge": { isLiveFaceFreshEnough },
     "../captureTiming": {
       measureCaptureStage: (_: string, action: () => Promise<unknown>) =>
         action(),

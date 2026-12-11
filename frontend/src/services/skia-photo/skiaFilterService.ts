@@ -43,6 +43,8 @@ export interface ApplyDarkFilterOptions {
   readonly intensity?: number;
   readonly faceEffect?: FaceEffectMode;
   readonly fallbackFace?: DetectedFaceLandmarks | null;
+  /** A face already known to match this photo: skips the still detection. */
+  readonly knownFace?: DetectedFaceLandmarks | null;
   readonly showParanormalOverlay?: boolean;
   readonly flipHorizontal?: boolean;
   readonly photoQuality?: PhotoQuality;
@@ -77,6 +79,7 @@ export async function applyDarkFilterToPhoto({
   intensity = 1,
   faceEffect = "off",
   fallbackFace = null,
+  knownFace = null,
   showParanormalOverlay = true,
   flipHorizontal = false,
   photoQuality = "high",
@@ -125,14 +128,16 @@ export async function applyDarkFilterToPhoto({
       : null;
 
     const needsFace = faceEffect !== "off" || shouldPlaceEntity;
-    const detectedFace = needsFace
-      ? ((await detectFaceViaUprightProxy(
+    const detectedFace = !needsFace
+      ? null
+      : (knownFace ??
+        (await detectFaceViaUprightProxy(
           skImage,
           srcW,
           srcH,
           flipHorizontal,
-        )) ?? fallbackFace)
-      : null;
+        )) ??
+        fallbackFace);
 
     let entityPlacement: ParanormalEntityPlacement | null = null;
     let entityImage: SkImage | null = null;
