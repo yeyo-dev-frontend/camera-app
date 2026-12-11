@@ -2,6 +2,7 @@ import type { PermissionResponse } from "expo-camera";
 import { useCallback, useRef, type RefObject } from "react";
 
 import { CAMERA_MODES } from "../../constants/theme";
+import { backgroundCaptureQueue } from "../../services/capture/backgroundCaptureQueue";
 import { hapticsService } from "../../services/haptics/hapticsService";
 import {
   measureCaptureStage,
@@ -112,6 +113,11 @@ export function useVideoRecordAction({
         setMode(CAMERA_MODES.VIDEO);
         modeRef.current = CAMERA_MODES.VIDEO;
       }
+      if (backgroundCaptureQueue.pending() > 0) {
+        // Low-end phones may not afford two video encoders at once.
+        setCapturePhase("processing");
+        await backgroundCaptureQueue.whenIdle();
+      }
       await measureCaptureStage("video.ready", waitForCamera);
       if (!cameraRef.current?.recordAsync) {
         throw new Error("La cámara de vídeo no está disponible.");
@@ -131,19 +137,37 @@ export function useVideoRecordAction({
       setIsBusy(true);
       setIsRecording(false);
       if (video?.uri) {
-        if (videoEffect === "night")
-          showToast("ABRIENDO LOS OJOS DE LA NOCHE…");
-        const { filterError } = await processRecordedVideo(
-          video.uri,
-          videoEffect,
-          setCapturePhase,
-        );
-        if (filterError) console.error("Nightshot export:", filterError);
-        showToast(
-          filterError
-            ? "LOS OJOS DE LA NOCHE FALLARON: SE GUARDÓ EL VIDEO ORIGINAL"
-            : "GRABACIÓN SELLADA EN TU GALERÍA",
-        );
+        const sourceUri = video.uri;
+        const effect = videoEffect;
+        if (effect === "night")
+          showToast("ABRIENDO LOS OJOS DE LA NOCHE… PUEDES SEGUIR");
+        const finish = async (onPhase?: (phase: CapturePhase) => void) => {
+          try {
+            const { filterError } = await processRecordedVideo(
+              sourceUri,
+              effect,
+              onPhase,
+            );
+            if (filterError) console.error("Nightshot export:", filterError);
+            showToast(
+              filterError
+                ? "LOS OJOS DE LA NOCHE FALLARON: SE GUARDÓ EL VIDEO ORIGINAL"
+                : "GRABACIÓN SELLADA EN TU GALERÍA",
+            );
+          } catch (error) {
+            console.error("Error al guardar el video:", error);
+            showToast(
+              "LA GRABACIÓN SE PERDIÓ EN LA NIEBLA: INTÉNTALO DE NUEVO",
+            );
+          }
+        };
+        // Release the camera right away; export/save runs in the background
+        // unless too many captures are already waiting.
+        if (backgroundCaptureQueue.isSaturated()) {
+          await backgroundCaptureQueue.run(() => finish(setCapturePhase));
+        } else {
+          void backgroundCaptureQueue.run(() => finish());
+        }
       }
     } catch (error) {
       console.error("Error al grabar el video:", error);
