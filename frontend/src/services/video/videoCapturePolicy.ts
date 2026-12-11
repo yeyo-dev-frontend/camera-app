@@ -22,8 +22,6 @@ const VIDEO_PROFILES = {
   },
 } as const;
 
-export const VIDEO_FRAME_RATE = 30;
-
 export function getVideoCaptureProfile(quality: VideoQuality = "1080p") {
   return VIDEO_PROFILES[quality] ?? VIDEO_PROFILES["1080p"];
 }

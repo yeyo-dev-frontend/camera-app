@@ -12,13 +12,14 @@ import {
   applyDarkFilterToPhoto,
   type ApplyDarkFilterOptions,
 } from "../skia-photo/skiaFilterService";
+import { isLiveFaceFreshEnough } from "../../utils/liveFaceAge";
 import { saveCapturedPhoto } from "./saveCapturedPhoto";
 
 export async function processCapturedPhoto(
   photo: CameraCaptureResult,
   options: Omit<
     ApplyDarkFilterOptions,
-    "photoUri" | "flipHorizontal" | "fallbackFace"
+    "photoUri" | "flipHorizontal" | "fallbackFace" | "knownFace"
   >,
   onPhase: (phase: "processing" | "saving") => void,
 ): Promise<{ photo: CapturedPhotoInfo; message: string }> {
@@ -33,6 +34,7 @@ export async function processCapturedPhoto(
           photoUri: photo.uri,
           flipHorizontal: photo.flipHorizontal ?? false,
           fallbackFace: photo.liveFace ?? null,
+          knownFace: isLiveFaceFreshEnough(photo) ? photo.liveFace : null,
         }),
       );
       faceEffectApplied = processed.faceEffectApplied;

@@ -3,10 +3,7 @@ import { StyleSheet } from "react-native";
 import { Camera } from "react-native-vision-camera";
 
 import { useNativeVideoSession } from "../../../hooks/camera-video/useNativeVideoSession";
-import {
-  VIDEO_FRAME_RATE,
-  type VideoQuality,
-} from "../../../services/video/videoCapturePolicy";
+import type { VideoQuality } from "../../../services/video/videoCapturePolicy";
 import type {
   CameraControllerHandle,
   CameraFacing,
@@ -60,7 +57,6 @@ export function NativeVideoCamera({
       device={facing}
       isActive
       outputs={outputs}
-      constraints={VIDEO_CONSTRAINTS}
       orientationSource="interface"
       resizeMode="cover"
       mirrorMode={facing === "front" && mirrorFront ? "on" : "off"}
@@ -71,4 +67,7 @@ export function NativeVideoCamera({
   );
 }
 
-const VIDEO_CONSTRAINTS = [{ fps: VIDEO_FRAME_RATE }];
+// No FPS constraint on purpose: Vision Camera's Android resolver turns
+// `{ fps: 30 }` into a fixed 30–30 range, which caps exposure at 1/30 s and
+// made the video viewfinder (and recordings) very dark indoors. The device's
+// default range lets auto exposure slow down in dim light, like photo mode.

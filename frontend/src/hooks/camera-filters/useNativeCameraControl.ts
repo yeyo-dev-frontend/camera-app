@@ -11,6 +11,7 @@ import type {
   FlashMode,
   FocusViewPoint,
 } from "../../types/camera";
+import { resolveLiveFaceAgeMs } from "../../utils/liveFaceAge";
 import { useNativeHardwareSync } from "../camera-hardware/useNativeHardwareSync";
 import type { NativeSessionHandle } from "./useAndroidCameraSession";
 import type { MlKitLiveFaceSnapshot } from "./useLiveMlKitFaceOutput";
@@ -69,16 +70,22 @@ export function useNativeCameraControl({
   useImperativeHandle(
     cameraRef,
     () => ({
-      async takePictureAsync() {
+      async takePictureAsync(options) {
         const isReady = ready.current || Boolean(session.current?.controller);
         if (!isReady || !isActive) {
           throw new Error("La cámara todavía no está lista.");
         }
         ready.current = true;
         const liveSnapshot = mlKitFaceSync?.getBlocking();
+        const liveFaceAgeMs = liveSnapshot?.face
+          ? resolveLiveFaceAgeMs(
+              liveSnapshot.updatedAt,
+              options?.requestedAt,
+              Date.now(),
+            )
+          : Number.POSITIVE_INFINITY;
         const liveFace =
-          liveSnapshot?.face &&
-          Date.now() - liveSnapshot.updatedAt < LIVE_FACE_FALLBACK_MAX_AGE_MS
+          liveSnapshot?.face && liveFaceAgeMs < LIVE_FACE_FALLBACK_MAX_AGE_MS
             ? liveSnapshot.face
             : null;
         const photo = await photoOutput.capturePhotoToFile(
@@ -92,6 +99,7 @@ export function useNativeCameraControl({
           uri,
           flipHorizontal: facing === "front" && !mirrorFront,
           liveFace,
+          liveFaceAgeMs: liveFace ? liveFaceAgeMs : undefined,
         };
       },
       async focusAtPoint(viewPoint: FocusViewPoint) {

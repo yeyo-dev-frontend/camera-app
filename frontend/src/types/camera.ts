@@ -108,6 +108,8 @@ export interface CameraCaptureResult {
   readonly uri: string;
   readonly flipHorizontal?: boolean;
   readonly liveFace?: DetectedFaceLandmarks | null;
+  /** How old `liveFace` was when the shutter fired. */
+  readonly liveFaceAgeMs?: number;
 }
 
 export interface VideoRecordResult {
@@ -117,6 +119,8 @@ export interface VideoRecordResult {
 export interface CameraControllerHandle {
   takePictureAsync?: (options?: {
     quality?: number;
+    /** Date.now() of the shutter tap, to judge how current the live face is. */
+    requestedAt?: number;
   }) => Promise<CameraCaptureResult | undefined>;
   recordAsync?: (
     options?: Record<string, unknown>,

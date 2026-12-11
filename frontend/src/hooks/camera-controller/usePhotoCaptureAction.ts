@@ -69,6 +69,7 @@ export function usePhotoCaptureAction({
       photoQuality = "high",
     } = runtimeRef.current;
     if (!cameraRef.current || isRecording || isBusy) return;
+    const requestedAt = Date.now();
     runtimeRef.current.isBusy = true;
     try {
       setIsBusy(true);
@@ -95,7 +96,10 @@ export function usePhotoCaptureAction({
       setCapturePhase("capturing");
       triggerShutterBlink();
       const photo = await measureCaptureStage("photo.sensor", () =>
-        camera.takePictureAsync!({ quality: qualityCfg.sensorQuality }),
+        camera.takePictureAsync!({
+          quality: qualityCfg.sensorQuality,
+          requestedAt,
+        }),
       );
       if (!photo?.uri) return;
 

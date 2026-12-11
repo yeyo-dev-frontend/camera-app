@@ -88,8 +88,7 @@ export function useNativeCameraLifecycle(
             height: quality.maxDimension,
           },
     qualityPrioritization:
-      props.photoQuality === "standard" &&
-      device?.supportsSpeedQualityPrioritization
+      props.photoQuality !== "max" && device?.supportsSpeedQualityPrioritization
         ? "speed"
         : "balanced",
   });
