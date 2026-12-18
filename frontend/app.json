@@ -25,7 +25,7 @@
       "./plugins/withReleaseSigning",
       "expo-sharing"
     ],
-    "name": "camera-app",
+    "name": "Cámara Fantasma",
     "slug": "camera-app",
     "version": "1.0.0",
     "orientation": "portrait",

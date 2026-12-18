@@ -84,7 +84,7 @@ Si más adelante subes el backend a un hosting, pon su URL **https** (Android bl
 
 ## Antes de publicar en Play Store
 
-- Nombre visible de la app: `app.json` → `expo.name` (ahora es `camera-app`).
+- Nombre visible de la app: `app.json` → `expo.name` (ahora es `Cámara Fantasma`; el `slug` sigue siendo `camera-app` porque EAS lo usa para identificar el proyecto).
 - Ícono y capturas de pantalla para la ficha de la tienda.
 - Política de privacidad (Play la pide porque la app usa cámara y micrófono).
 - Permisos: la app solo pide cámara, micrófono y (en Android 9 o anterior) almacenamiento.
