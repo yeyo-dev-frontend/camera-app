@@ -3,6 +3,10 @@ import type {
   ParanormalPhase,
   RemoteFrequenciesResult,
 } from "../../types/paranormal";
+import {
+  calibratePresetForPhase,
+  resolveParanormalPhase,
+} from "../paranormal/localSpectralAnalyzer";
 import { filterFallbackByCollection } from "./fallbackPresets";
 import { fetchJsonWithTimeout } from "./httpClient";
 
@@ -26,11 +30,14 @@ export async function fetchRemoteFrequencies(
       presets,
     };
   } catch {
-    const fallbackRemote = filterFallbackByCollection(collection);
+    const phase = resolveParanormalPhase();
+    const fallbackRemote = filterFallbackByCollection(collection).map(
+      (preset) => calibratePresetForPhase(preset, phase),
+    );
     const presets = registerRemoteFilters(fallbackRemote);
     return {
       online: false,
-      phase: null,
+      phase,
       presets,
     };
   }

@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  pickOfflineHorrorLore,
-  resolveOfflineSpectralPhase,
-} from "../src/constants/offlineHorrorLore.ts";
+  analyzeCaptureLocally,
+  calibratePresetForPhase,
+  resolveParanormalPhase,
+  resolveThreatLevel,
+} from "../src/services/paranormal/localSpectralAnalyzer.ts";
 import {
   classifyShotFraming,
   pickParanormalEntityPlacement,
@@ -256,44 +258,68 @@ test("drawParanormalEntity blends all 7 entity assets cleanly without rectangula
   });
 });
 
-test("offline horror lore provides varied Spanish terror copy, entity sync, and safe keys", () => {
-  const synced = pickOfflineHorrorLore({
-    filterId: "original",
-    seed: 14,
-    entityId: "watcher_shoulder",
-    entitySide: "left",
-    faceEffect: "off",
-  });
-  assert.ok(synced.anomalyType.includes("hombro izquierdo"));
+test("on-device analyzer gives backend-style Spanish reports with no server", () => {
+  const now = new Date("2026-10-31T14:00:00");
+  const synced = analyzeCaptureLocally(
+    {
+      filterId: "original",
+      byteSignature: "abcdef0123",
+      fileSize: 120_000,
+      entityId: "watcher_shoulder",
+      entitySide: "left",
+      faceEffect: "off",
+    },
+    now,
+  );
   assert.ok(synced.verdict.startsWith("A lente limpio y sin alteraciones"));
-  assert.ok(!synced.verdict.toLowerCase().includes("filtro"));
-  assert.ok(synced.whisper.startsWith("«"));
+  assert.ok(synced.whisper?.startsWith("«"));
+  assert.match(synced.caseId, /^EXP-[0-9A-F]{4}-[0-9A-F]{4}$/);
+  assert.equal(synced.checksum.length, 12);
+  assert.equal(synced.phaseLabel, "SOMBRA A PLENA LUZ · ECO OCULTO");
+  assert.equal(synced.source, "LOCAL_SPECTRAL_CORE");
+  assert.ok(!/\{side\}|\{shoulder\}/.test(synced.anomalyType + synced.verdict));
+  // Same photo and settings -> same report.
+  assert.deepEqual(
+    analyzeCaptureLocally(
+      {
+        filterId: "original",
+        byteSignature: "abcdef0123",
+        fileSize: 120_000,
+        entityId: "watcher_shoulder",
+        entitySide: "left",
+        faceEffect: "off",
+      },
+      now,
+    ),
+    synced,
+  );
 
-  const cursed = pickOfflineHorrorLore({
-    filterId: "abismo",
-    seed: 9,
-    faceEffect: "smile",
-  });
-  assert.ok(cursed.whisper.includes("sonriendo"));
+  for (const faceEffect of ["smile", "demon", "skull", "faceless"]) {
+    const cursed = analyzeCaptureLocally({ filterId: "abismo", faceEffect }, now);
+    assert.ok(cursed.whisper?.startsWith("«"), faceEffect);
+  }
 
   // Prototype-pollution safety
-  const safe = pickOfflineHorrorLore({
+  const safe = analyzeCaptureLocally({
     filterId: "__proto__",
-    seed: 1,
-    entityId: "constructor" as ParanormalEntityId,
-    faceEffect: "toString" as "off",
+    entityId: "constructor",
+    faceEffect: "toString",
   });
   assert.ok(safe.anomalyType.length > 5);
-  assert.ok(safe.whisper.startsWith("«"));
+  assert.ok(safe.whisper?.startsWith("«"));
 
   assert.equal(
-    resolveOfflineSpectralPhase(new Date("2026-10-31T03:00:00")),
+    resolveParanormalPhase(new Date("2026-10-31T03:00:00")).label,
     "03:00 · HORA MALDITA",
   );
-  assert.equal(
-    resolveOfflineSpectralPhase(new Date("2026-10-31T14:00:00")),
-    "SOMBRA A PLENA LUZ · ECO OCULTO",
+  assert.equal(resolveThreatLevel(2), "LATENTE");
+  assert.equal(resolveThreatLevel(9), "CRÍTICO");
+  const calibrated = calibratePresetForPhase(
+    { grainOpacity: 0.34, chromaticShift: 10 } as never,
+    resolveParanormalPhase(new Date("2026-10-31T03:00:00")),
   );
+  assert.equal(calibrated.grainOpacity, 0.35);
+  assert.equal(calibrated.chromaticShift, 12);
 });
 
 test("worst-case matrix: 1,440 combinations stay 100% inside photo bounds and avoid top-hair collisions", () => {

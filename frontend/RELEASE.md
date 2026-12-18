@@ -76,7 +76,16 @@ súbelo a mano antes de cada AAB que subas a Play Store.
 ## Backend
 
 En release la app funciona **sin backend**: si `EXPO_PUBLIC_API_URL` no apunta a un
-servidor público, no hace ninguna petición y usa los presets y reportes locales.
+servidor público, no hace ninguna petición. Todo corre en el teléfono:
+
+- Análisis paranormal y tarjetas de evidencia: `src/services/paranormal/localSpectralAnalyzer.ts`
+  (copia del analizador del backend, con los mismos textos de `src/constants/paranormalLore/`).
+- Filtros extra y fase espectral según la hora: `fallbackPresets.ts` + el analizador local.
+- Ajustes de cámara: se guardan en el teléfono (`src/services/settings/`) y se recuerdan
+  al reabrir la app (menos la linterna).
+
+Si cambias textos en `backend/constants/*LoreProfiles.ts`, cópialos también a
+`frontend/src/constants/paranormalLore/`.
 
 Si más adelante subes el backend a un hosting, pon su URL **https** (Android bloquea
 `http://` en release) en el `env` del perfil de `eas.json`, por ejemplo

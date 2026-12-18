@@ -4,6 +4,10 @@ import type {
   RemoteCameraSettings,
   SceneProfile,
 } from "../../types/camera";
+import {
+  loadLocalSettings,
+  saveLocalSettings,
+} from "../settings/localSettingsStore";
 import { fetchJsonWithTimeout } from "./httpClient";
 import { createSettingsSyncQueue } from "./settingsSyncQueue";
 
@@ -22,8 +26,9 @@ export async function fetchCameraSettings(): Promise<CameraSettingsResponse> {
       profiles: data?.profiles || DEFAULT_SCENE_PROFILES,
     };
   } catch {
+    const stored = await loadLocalSettings();
     return {
-      settings: null,
+      settings: Object.keys(stored).length ? stored : null,
       profiles: DEFAULT_SCENE_PROFILES,
     };
   }
@@ -42,5 +47,6 @@ const enqueueSettings = createSettingsSyncQueue<
 export function syncCameraSettings(
   partialSettings: RemoteCameraSettings = {},
 ): Promise<CameraSettingsApiResponse | null> {
+  void saveLocalSettings(partialSettings);
   return enqueueSettings(partialSettings);
 }
