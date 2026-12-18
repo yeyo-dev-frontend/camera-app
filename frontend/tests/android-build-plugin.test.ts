@@ -37,3 +37,30 @@ test("withAndroidBuildOptimizations registers expected Expo config plugin mods a
     assert.match(env.GRADLE_OPTS, /-Xmx2560m/);
   }
 });
+
+test("withReleaseSigning wires a release keystore from Gradle properties", () => {
+  const { applyReleaseSigning } = require("../plugins/withReleaseSigning");
+  const gradle = `android {
+    signingConfigs {
+        debug {
+            storeFile file('debug.keystore')
+        }
+    }
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
+        release {
+            signingConfig signingConfigs.debug
+        }
+    }
+}`;
+  const out = applyReleaseSigning(gradle) as string;
+  assert.match(out, /release \{\n\s+if \(project\.hasProperty\('CAMERA_RELEASE_STORE_FILE'\)\)/);
+  assert.match(out, /debug \{\n\s+signingConfig signingConfigs\.debug/);
+  assert.match(
+    out,
+    /signingConfig project\.hasProperty\('CAMERA_RELEASE_STORE_FILE'\) \? signingConfigs\.release : signingConfigs\.debug/,
+  );
+  assert.equal(applyReleaseSigning(out), out);
+});

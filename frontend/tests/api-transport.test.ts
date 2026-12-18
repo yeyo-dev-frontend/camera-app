@@ -122,3 +122,18 @@ test("a rejected settings write does not stall subsequent writes", async () => {
   const second = enqueue({ zoom: 2 });
   assert.deepEqual(await Promise.all([first, second]), [null, "saved"]);
 });
+
+test("offline mode (no backend URL) rejects without touching the network", async () => {
+  let calls = 0;
+  const request = createJsonTransport({
+    baseUrl: null,
+    fallbackUrl: null,
+    timeoutMs: 500,
+    fetchImpl: async () => {
+      calls++;
+      return new Response("{}");
+    },
+  });
+  await assert.rejects(request("/api/frequencies"), /offline mode/);
+  assert.equal(calls, 0);
+});

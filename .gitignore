@@ -47,3 +47,7 @@ yarn-error.*
 frontend/ios/
 frontend/android/
 **/.gradle/
+
+# Play Store service account (eas submit)
+google-service-account.json
+frontend/google-service-account.json

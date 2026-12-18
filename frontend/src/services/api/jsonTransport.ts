@@ -7,9 +7,17 @@ export class HttpResponseError extends Error {
   }
 }
 
+export class OfflineModeError extends Error {
+  constructor() {
+    super("No backend configured (offline mode)");
+    this.name = "OfflineModeError";
+  }
+}
+
 export interface JsonTransportOptions {
-  readonly baseUrl: string;
-  readonly fallbackUrl?: string;
+  /** null = offline: every request fails at once so callers use local fallbacks. */
+  readonly baseUrl: string | null;
+  readonly fallbackUrl?: string | null;
   readonly timeoutMs: number;
   readonly fetchImpl?: typeof fetch;
 }
@@ -57,6 +65,7 @@ export function createJsonTransport({
     options: RequestInit = {},
     budgetMs: number = timeoutMs,
   ): Promise<T> {
+    if (!baseUrl) throw new OfflineModeError();
     const fallback =
       fallbackUrl && fallbackUrl !== baseUrl ? fallbackUrl : null;
     const deadline = Date.now() + budgetMs;

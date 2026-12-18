@@ -36,11 +36,17 @@
     "start": "node -e \"const cp=require('child_process');cp.spawnSync('adb',['reverse','tcp:8081','tcp:8081']);cp.spawnSync('adb',['reverse','tcp:3000','tcp:3000']);\" && expo start --localhost",
     "usb": "adb reverse tcp:8081 tcp:8081 && adb reverse tcp:3000 tcp:3000 && expo start --localhost --android",
     "android": "node -e \"const cp=require('child_process');cp.spawnSync('adb',['reverse','tcp:8081','tcp:8081']);cp.spawnSync('adb',['reverse','tcp:3000','tcp:3000']);\" && expo start --localhost --android",
-    "ios": "expo start --ios",
+    "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit && tsc -p tests/tsconfig.json --noEmit",
-    "test": "node --test tests/*.test.ts"
+    "test": "node --test tests/*.test.ts",
+    "build:apk": "npx eas-cli@latest build -p android --profile preview",
+    "build:aab": "npx eas-cli@latest build -p android --profile production",
+    "submit:android": "npx eas-cli@latest submit -p android --profile production --latest",
+    "android:prebuild": "expo prebuild -p android --clean",
+    "android:apk": "npm run android:prebuild && cd android && node -e \"require('child_process').execSync(process.platform==='win32'?'gradlew.bat assembleRelease':'./gradlew assembleRelease',{stdio:'inherit'})\"",
+    "android:aab": "npm run android:prebuild && cd android && node -e \"require('child_process').execSync(process.platform==='win32'?'gradlew.bat bundleRelease':'./gradlew bundleRelease',{stdio:'inherit'})\""
   },
   "private": true,
   "devDependencies": {
