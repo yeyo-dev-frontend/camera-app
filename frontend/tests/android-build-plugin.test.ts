@@ -28,9 +28,18 @@ test("withAndroidBuildOptimizations registers expected Expo config plugin mods a
   ) as {
     build: Record<string, { env: Record<string, string> }>;
   };
-  for (const profileName of ["development", "preview"]) {
+  assert.equal(
+    easConfig.build.development.env.REACT_NATIVE_ARCHITECTURES,
+    "arm64-v8a",
+  );
+  for (const profileName of ["preview", "production"]) {
+    assert.equal(
+      easConfig.build[profileName].env.REACT_NATIVE_ARCHITECTURES,
+      "armeabi-v7a,arm64-v8a",
+    );
+  }
+  for (const profileName of ["development", "preview", "production"]) {
     const env = easConfig.build[profileName].env;
-    assert.equal(env.REACT_NATIVE_ARCHITECTURES, "arm64-v8a");
     assert.equal(env.GRADLE_MAX_WORKERS, "1");
     assert.match(env.GRADLE_OPTS, /-Dorg\.gradle\.parallel=false/);
     assert.match(env.GRADLE_OPTS, /-Dorg\.gradle\.workers\.max=1/);

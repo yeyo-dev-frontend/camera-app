@@ -8,6 +8,19 @@ sin PC, sin Metro y sin el backend local.
 
 Todos los comandos se corren desde la carpeta `frontend`.
 
+## Arquitecturas
+
+Las builds release (`build:apk`, `build:aab`, `android:apk`, `android:aab`) son universales
+para teléfonos: incluyen **armeabi-v7a** (32 bits, equipos viejos o baratos) y **arm64-v8a**
+(64 bits, casi todos los actuales). Android mínimo: 7.0. Solo la build de desarrollo usa
+arm64-v8a, para compilar más rápido.
+
+Si a alguien no le instala el APK:
+- Debe permitir "instalar apps de origen desconocido" para la app con la que abrió el APK
+  (WhatsApp, Drive, Archivos…).
+- Si Play Protect avisa, tocar "Instalar de todos modos".
+- Si ya tenía una versión firmada con otra clave, desinstalarla primero.
+
 ## Opción 1: EAS en la nube (recomendada)
 
 No necesitas Android Studio. EAS crea y guarda la clave de firma por ti

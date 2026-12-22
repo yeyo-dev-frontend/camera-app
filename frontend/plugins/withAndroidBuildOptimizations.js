@@ -22,7 +22,8 @@ module.exports = function withAndroidBuildOptimizations(config, options = {}) {
   const architectures =
     process.env.REACT_NATIVE_ARCHITECTURES ||
     options.architectures ||
-    'arm64-v8a';
+    // Universal for real phones: 32-bit (older/cheap) + 64-bit devices.
+    'armeabi-v7a,arm64-v8a';
   const maxWorkers =
     process.env.GRADLE_MAX_WORKERS || String(options.maxWorkers || 1);
   const compileJobs = Number(process.env.CMAKE_COMPILE_JOBS || 2);
