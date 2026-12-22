@@ -1,4 +1,3 @@
-// Event-driven readiness shared by camera adapters. Each waiter owns its timeout.
 export function createCameraReadyGate(timeoutMs = 5000) {
   let ready = false;
   const waiters = new Set<(error?: Error) => void>();
